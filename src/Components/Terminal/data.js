@@ -173,7 +173,7 @@ export const MARQUEE = [
 ];
 
 export const SKILLS_TEXT =
-  "Laravel | PHP | React | JavaScript | Three.js | TailwindCSS | MySQL | Firebase | Android (Java) | Linux | GitHub | Automation | WordPress | Figma | Photoshop | Premiere Pro";
+  "Laravel | PHP | React | JavaScript | Rust | C++ | C# | Three.js | TailwindCSS | MySQL | Firebase | Android (Java) | Linux | GitHub | Automation | WordPress | Figma | Photoshop | Premiere Pro";
 
 export const SKILL_BARS = [
   { label: "Laravel / PHP", percent: 88 },

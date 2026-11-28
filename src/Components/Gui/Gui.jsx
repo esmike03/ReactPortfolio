@@ -10,6 +10,8 @@ import {
 import { flushSync } from "react-dom";
 import {
   FiArrowUpRight,
+  FiBriefcase,
+  FiEye,
   FiFileText,
   FiGithub,
   FiImage,
@@ -21,6 +23,7 @@ import {
   FiPhone,
   FiSun,
   FiTerminal,
+  FiTv,
   FiZap,
   FiX,
 } from "react-icons/fi";
@@ -32,6 +35,7 @@ import {
   SiCplusplus,
   SiFigma,
   SiFirebase,
+  SiGooglegemini,
   SiGithub,
   SiJavascript,
   SiLaravel,
@@ -49,7 +53,10 @@ import "./Gui.css";
 import VisualCarousel from "./VisualCarousel";
 import GithubHalftone from "./GithubHalftone";
 import HalftoneTrail from "./HalftoneTrail";
+import { VscVscode } from "react-icons/vsc"; // Simple Icons dropped the VS Code mark
 import ResumeModal from "./ResumeModal";
+import CrtPc from "./CrtPc";
+import { lookupVisits } from "./visits";
 import useMagnet from "./useMagnet";
 import {
   TIMELINE,
@@ -105,7 +112,7 @@ const THEME_KEY = "ui-theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 /* The visitor's choice: "light", "dark" or "system" (follow the OS).
-   Saved choice first; with nothing saved, follow the system. */
+   Saved choice first; with nothing saved, dark. */
 function initialPref() {
   try {
     const saved = window.localStorage.getItem(THEME_KEY);
@@ -113,7 +120,7 @@ function initialPref() {
   } catch {
     /* storage blocked — fall through */
   }
-  return "system";
+  return "dark";
 }
 
 /* Live OS setting, so "system" follows a change made while the page is open. */
@@ -326,7 +333,7 @@ function CSharpMark(props) {
 const HERO_FOCUS = [
   {
     title: "Web, mobile & desktop",
-    detail: "Apps built in Rust, C++ and C#, too",
+    detail: "Websites, phone apps and native desktop software",
     logos: [
       { name: "Rust", Logo: SiRust },
       { name: "C++", Logo: SiCplusplus },
@@ -336,10 +343,12 @@ const HERO_FOCUS = [
   { title: "Business systems", detail: "WMS, inventory, RFID and barcode" },
   {
     title: "Generative AI",
-    detail: "Claude and ChatGPT integrations, chatbots built with MCP and RAG",
+    detail: "Claude, ChatGPT and Gemini integrations, chatbots built with MCP and RAG",
     logos: [
       { name: "Claude", Logo: SiClaude },
       { name: "ChatGPT", Logo: SiOpenai },
+      { name: "Gemini", Logo: SiGooglegemini },
+      { name: "VS Code", Logo: VscVscode },
     ],
   },
   { title: "Interactive 3D", detail: "Three.js scenes people can explore" },
@@ -347,72 +356,91 @@ const HERO_FOCUS = [
   { title: "Design", detail: "Graphics and layout" },
 ];
 
-function Hero() {
+const CRT_EXIT_MS = 950; // matches the un-build animation in Gui.css
+
+function Hero({ showCrt }) {
+  // `present` trails `showCrt` on the way out so the PC can animate away.
+  // Switching on is immediate (state adjusted during render, React's
+  // pattern for deriving state from a prop); switching off waits for the
+  // exit animation.
+  const [present, setPresent] = useState(showCrt);
+  if (showCrt && !present) setPresent(true);
+  useEffect(() => {
+    if (showCrt || !present) return;
+    const t = setTimeout(() => setPresent(false), CRT_EXIT_MS);
+    return () => clearTimeout(t);
+  }, [showCrt, present]);
+
   return (
     <section id="top" className="ui-hero">
-      <p className="ui-hero-name ui-rise" style={{ "--d": "0ms" }}>
-        {FULL_NAME}
-      </p>
+      <div className="ui-hero-copy">
+        <p className="ui-hero-name ui-rise" style={{ "--d": "0ms" }}>
+          {FULL_NAME}
+        </p>
 
-      <h1 className="ui-hero-title">
-        <span className="ui-line ui-rise" style={{ "--d": "90ms" }}>
-          I build websites
-        </span>
-        <span className="ui-line ui-rise" style={{ "--d": "170ms" }}>
-          that feel{" "}
-          {/* Photoshop-style free-transform box around the word. */}
-          <span className="ui-xform">
-            <em>simple</em>
-            <span className="ui-xform-box" aria-hidden="true">
-              {["tl", "t", "tr", "r", "br", "b", "bl", "l"].map((h) => (
-                <i key={h} className={`ui-xform-h ui-xform-${h}`}>
-                  {/* A demo pointer rides the corner handle and "drags" it,
-                      resizing the word (see .ui-xcur in Gui.css). */}
-                  {h === "br" && (
-                    <span className="ui-xcur">
-                      <svg className="ui-xcur-arrow" viewBox="0 0 16 22" width="16" height="22">
-                        <path d="M1.5 1.5v16.2l4.1-4 2.9 6.6 2.6-1.1-2.8-6.5h5.8z" />
-                      </svg>
-                      <svg className="ui-xcur-resize" viewBox="0 0 20 20" width="20" height="20">
-                        <path d="M2.5 2.5h7l-2.6 2.6 8 8 2.6-2.6v7h-7l2.6-2.6-8-8-2.6 2.6z" />
-                      </svg>
-                    </span>
-                  )}
-                </i>
-              ))}
-            </span>
-          </span>{" "}
-          to use.
-        </span>
-      </h1>
+        <h1 className="ui-hero-title">
+          <span className="ui-line ui-rise" style={{ "--d": "90ms" }}>
+            I build websites
+          </span>
+          <span className="ui-line ui-rise" style={{ "--d": "170ms" }}>
+            that feel{" "}
+            {/* Photoshop-style free-transform box around the word. */}
+            <span className="ui-xform">
+              <em>simple</em>
+              <span className="ui-xform-box" aria-hidden="true">
+                {["tl", "t", "tr", "r", "br", "b", "bl", "l"].map((h) => (
+                  <i key={h} className={`ui-xform-h ui-xform-${h}`}>
+                    {/* A demo pointer rides the corner handle and "drags" it,
+                        resizing the word (see .ui-xcur in Gui.css). */}
+                    {h === "br" && (
+                      <span className="ui-xcur">
+                        <svg className="ui-xcur-arrow" viewBox="0 0 16 22" width="16" height="22">
+                          <path d="M1.5 1.5v16.2l4.1-4 2.9 6.6 2.6-1.1-2.8-6.5h5.8z" />
+                        </svg>
+                        <svg className="ui-xcur-resize" viewBox="0 0 20 20" width="20" height="20">
+                          <path d="M2.5 2.5h7l-2.6 2.6 8 8 2.6-2.6v7h-7l2.6-2.6-8-8-2.6 2.6z" />
+                        </svg>
+                      </span>
+                    )}
+                  </i>
+                ))}
+              </span>
+            </span>{" "}
+            to use.
+          </span>
+        </h1>
 
-      <p className="ui-hero-sub ui-rise" style={{ "--d": "270ms" }}>
-        Hi, I&apos;m {FIRST_NAME} — a full-stack developer from the{" "}
-        {CONTACT.location}. I build web, mobile and desktop apps, and customized
-        systems around how a business actually flows.
-      </p>
+        <p className="ui-hero-sub ui-rise" style={{ "--d": "270ms" }}>
+          Hi, I&apos;m {FIRST_NAME} — a full-stack developer from the{" "}
+          {CONTACT.location}. I build web, mobile and desktop apps, and customized
+          systems around how a business actually flows.
+        </p>
 
-      {/* Focus areas as a scannable list rather than one long sentence. */}
-      <ul className="ui-hero-focus ui-rise" style={{ "--d": "340ms" }}>
-        {HERO_FOCUS.map((f) => (
-          <li key={f.title}>
-            <strong>
-              {f.title}
-              {f.logos && (
-                <span className="ui-hero-logos">
-                  {f.logos.map((l) => (
-                    <span key={l.name} className="ui-hero-logo" title={l.name}>
-                      <l.Logo aria-label={l.name} role="img" />
-                    </span>
-                  ))}
-                </span>
-              )}
-            </strong>
-            <span>{f.detail}</span>
-          </li>
-        ))}
-      </ul>
+        {/* Focus areas as a scannable list rather than one long sentence. */}
+        <ul className="ui-hero-focus ui-rise" style={{ "--d": "340ms" }}>
+          {HERO_FOCUS.map((f) => (
+            <li key={f.title}>
+              <strong>
+                {f.title}
+                {f.logos && (
+                  <span className="ui-hero-logos">
+                    {f.logos.map((l) => (
+                      <span key={l.name} className="ui-hero-logo" title={l.name}>
+                        <l.Logo aria-label={l.name} role="img" />
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </strong>
+              <span>{f.detail}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
 
+      {/* Right column: a retro PC that "scans" the visitor. It can be
+          hidden from the sidebar; the text then has the hero to itself. */}
+      {present && <CrtPc leaving={!showCrt} />}
     </section>
   );
 }
@@ -778,6 +806,9 @@ const STACK_ICONS = {
   PHP: SiPhp,
   React: SiReact,
   JavaScript: SiJavascript,
+  Rust: SiRust,
+  "C++": SiCplusplus,
+  "C#": CSharpMark,
   "Three.js": SiThreedotjs,
   TailwindCSS: SiTailwindcss,
   MySQL: SiMysql,
@@ -799,7 +830,53 @@ const STACK = SKILLS_TEXT.split("|")
 /* Sidebar. Wide screens: a fixed column on the left. Below 900px: a drawer
    that slides in from the left, opened by the nav's menu button.
    Top to bottom: name, appearance picker, tech stack, contact details. */
-function SideRail({ pref, onChoose, open, onClose, onOpenResume }) {
+/* Work experience, added up from the timeline's jobs: the entries dated
+   to the month ("Jan 2025 – May 2025", "Mar 2026 – Present"). Year-only
+   entries — school and organisations — don't count. Months are counted
+   inclusively, and "Present" runs to this month, so it grows by itself. */
+const MONTH = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+function experienceLabel(now = new Date()) {
+  let months = 0;
+  for (const t of TIMELINE) {
+    const m = /^([A-Z][a-z]{2}) (\d{4})\s*[–-]\s*(?:(Present)|([A-Z][a-z]{2}) (\d{4}))/.exec(t.date);
+    if (!m || !(m[1] in MONTH)) continue;
+    const start = Number(m[2]) * 12 + MONTH[m[1]];
+    const end = m[3] ? now.getFullYear() * 12 + now.getMonth() : Number(m[5]) * 12 + MONTH[m[4]];
+    if (end >= start) months += end - start + 1;
+  }
+  if (!months) return null;
+  const y = Math.floor(months / 12);
+  const mo = months % 12;
+  const parts = [];
+  if (y) parts.push(`${y} yr${y === 1 ? "" : "s"}`);
+  if (mo) parts.push(`${mo} mo${mo === 1 ? "" : "s"}`);
+  return `${parts.join(" ")} experience`;
+}
+const EXPERIENCE = experienceLabel();
+
+// Total visits, beside the name at the top of the sidebar. Hidden until
+// the counter answers (and if it can't be reached at all).
+const compactNum = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+function VisitCount() {
+  const [n, setN] = useState(null);
+  useEffect(() => {
+    let dead = false;
+    lookupVisits().then((v) => !dead && setN(v));
+    return () => {
+      dead = true;
+    };
+  }, []);
+  if (n === null) return null;
+  const full = n.toLocaleString("en-US");
+  return (
+    <span className="ui-side-visits" title={`${full} visits`} aria-label={`${full} visits`}>
+      <FiEye aria-hidden="true" />
+      <span aria-hidden="true">{n >= 10000 ? compactNum.format(n) : full}</span>
+    </span>
+  );
+}
+
+function SideRail({ pref, onChoose, open, onClose, onOpenResume, showCrt, onToggleCrt }) {
   // Drawer only: Escape closes it, and the page behind doesn't scroll.
   useEffect(() => {
     if (!open) return;
@@ -825,8 +902,17 @@ function SideRail({ pref, onChoose, open, onClose, onOpenResume }) {
         <div className="ui-side-top">
           {/* Name at the very top of the column. */}
           <a href="#top" className="ui-side-head" onClick={onClose}>
-            <span className="ui-side-name">Earl Mike</span>
+            <span className="ui-side-name">
+              Earl Mike
+              <VisitCount />
+            </span>
             <span className="ui-side-role">Full-stack developer · {CONTACT.location}</span>
+            {EXPERIENCE && (
+              <span className="ui-side-exp">
+                <FiBriefcase aria-hidden="true" />
+                {EXPERIENCE}
+              </span>
+            )}
           </a>
           <button
             type="button"
@@ -851,7 +937,9 @@ function SideRail({ pref, onChoose, open, onClose, onOpenResume }) {
           </ul>
         </div>
 
-        {/* Appearance — three icon buttons on one line, below the stack. */}
+        {/* Appearance — three icon buttons on one line, below the stack —
+            plus a switch for the hero's retro PC. */}
+        <div className="ui-side-prefs">
         <div className="ui-side-modes" role="radiogroup" aria-label="Appearance">
           {MODES.map((m) => {
             const on = pref === m.id;
@@ -870,6 +958,17 @@ function SideRail({ pref, onChoose, open, onClose, onOpenResume }) {
               </button>
             );
           })}
+        </div>
+        <button
+          type="button"
+          className={`ui-side-crt${showCrt ? " is-active" : ""}`}
+          onClick={onToggleCrt}
+          aria-pressed={showCrt}
+          aria-label="Show the retro PC"
+          title={showCrt ? "Hide the retro PC" : "Show the retro PC"}
+        >
+          <FiTv aria-hidden="true" />
+        </button>
         </div>
 
         {/* Contact block, pinned to the bottom of the column. */}
@@ -915,10 +1014,10 @@ function SideRail({ pref, onChoose, open, onClose, onOpenResume }) {
    switch's flushSync runs inside the view-transition capture, where every
    millisecond spent rendering delays the reveal. */
 const Trail = memo(HalftoneTrail);
-const Page = memo(function Page({ onOpenCli, onOpenResume }) {
+const Page = memo(function Page({ onOpenCli, onOpenResume, showCrt }) {
   return (
     <main>
-      <Hero />
+      <Hero showCrt={showCrt} />
       <Work />
       <Commits />
       <About />
@@ -937,6 +1036,26 @@ export default function Gui({ onOpenCli }) {
   const [sideOpen, setSideOpen] = useState(false);
   const closeSide = useCallback(() => setSideOpen(false), []);
   const openSide = useCallback(() => setSideOpen(true), []);
+
+  // The hero's retro PC: hidden until the visitor switches it on from the
+  // sidebar (remembered in this browser).
+  const [showCrt, setShowCrt] = useState(() => {
+    try {
+      return localStorage.getItem("ui-crt") === "show";
+    } catch {
+      return false;
+    }
+  });
+  const toggleCrt = useCallback(() => {
+    setShowCrt((on) => {
+      try {
+        localStorage.setItem("ui-crt", on ? "hide" : "show");
+      } catch {
+        // not remembered — fine
+      }
+      return !on;
+    });
+  }, []);
 
   // Résumé links point at "#resume", never at the PDF itself, so no click —
   // plain, Ctrl/⌘ or middle — can download the file. Only the viewer's
@@ -971,11 +1090,13 @@ export default function Gui({ onOpenCli }) {
       <SideRail
         pref={pref}
         onChoose={choose}
+        showCrt={showCrt}
+        onToggleCrt={toggleCrt}
         open={sideOpen}
         onClose={closeSide}
         onOpenResume={openResume}
       />
-      <Page onOpenCli={onOpenCli} onOpenResume={openResume} />
+      <Page onOpenCli={onOpenCli} onOpenResume={openResume} showCrt={showCrt} />
       <ResumeModal open={resumeOpen} url={CONTACT.resume} onClose={closeResume} />
     </div>
   );
