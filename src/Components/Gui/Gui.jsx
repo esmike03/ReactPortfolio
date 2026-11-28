@@ -21,12 +21,35 @@ import {
   FiPhone,
   FiSun,
   FiTerminal,
+  FiZap,
   FiX,
 } from "react-icons/fi";
+import {
+  SiAdobephotoshop,
+  SiAdobepremierepro,
+  SiAndroid,
+  SiClaude,
+  SiCplusplus,
+  SiFigma,
+  SiFirebase,
+  SiGithub,
+  SiJavascript,
+  SiLaravel,
+  SiLinux,
+  SiMysql,
+  SiOpenai,
+  SiPhp,
+  SiReact,
+  SiRust,
+  SiTailwindcss,
+  SiThreedotjs,
+  SiWordpress,
+} from "react-icons/si";
 import "./Gui.css";
 import VisualCarousel from "./VisualCarousel";
 import GithubHalftone from "./GithubHalftone";
 import HalftoneTrail from "./HalftoneTrail";
+import ResumeModal from "./ResumeModal";
 import useMagnet from "./useMagnet";
 import {
   TIMELINE,
@@ -279,6 +302,51 @@ function Nav({ onOpenCli, theme, onToggleTheme, switches, sideOpen, onOpenSide }
   );
 }
 
+// simple-icons has no C# mark (Microsoft asked for it to be removed), so a
+// matching text glyph stands in, drawn in currentColor like the others.
+function CSharpMark(props) {
+  return (
+    <svg viewBox="0 0 24 24" {...props}>
+      <text
+        x="12"
+        y="17.6"
+        textAnchor="middle"
+        fontSize="16"
+        letterSpacing="-1"
+        fontWeight="800"
+        fill="currentColor"
+        fontFamily="system-ui, sans-serif"
+      >
+        C#
+      </text>
+    </svg>
+  );
+}
+
+const HERO_FOCUS = [
+  {
+    title: "Web, mobile & desktop",
+    detail: "Apps built in Rust, C++ and C#, too",
+    logos: [
+      { name: "Rust", Logo: SiRust },
+      { name: "C++", Logo: SiCplusplus },
+      { name: "C#", Logo: CSharpMark },
+    ],
+  },
+  { title: "Business systems", detail: "WMS, inventory, RFID and barcode" },
+  {
+    title: "Generative AI",
+    detail: "Claude and ChatGPT integrations, chatbots built with MCP and RAG",
+    logos: [
+      { name: "Claude", Logo: SiClaude },
+      { name: "ChatGPT", Logo: SiOpenai },
+    ],
+  },
+  { title: "Interactive 3D", detail: "Three.js scenes people can explore" },
+  { title: "UI/UX", detail: "Interfaces that need no manual" },
+  { title: "Design", detail: "Graphics and layout" },
+];
+
 function Hero() {
   return (
     <section id="top" className="ui-hero">
@@ -297,7 +365,20 @@ function Hero() {
             <em>simple</em>
             <span className="ui-xform-box" aria-hidden="true">
               {["tl", "t", "tr", "r", "br", "b", "bl", "l"].map((h) => (
-                <i key={h} className={`ui-xform-h ui-xform-${h}`} />
+                <i key={h} className={`ui-xform-h ui-xform-${h}`}>
+                  {/* A demo pointer rides the corner handle and "drags" it,
+                      resizing the word (see .ui-xcur in Gui.css). */}
+                  {h === "br" && (
+                    <span className="ui-xcur">
+                      <svg className="ui-xcur-arrow" viewBox="0 0 16 22" width="16" height="22">
+                        <path d="M1.5 1.5v16.2l4.1-4 2.9 6.6 2.6-1.1-2.8-6.5h5.8z" />
+                      </svg>
+                      <svg className="ui-xcur-resize" viewBox="0 0 20 20" width="20" height="20">
+                        <path d="M2.5 2.5h7l-2.6 2.6 8 8 2.6-2.6v7h-7l2.6-2.6-8-8-2.6 2.6z" />
+                      </svg>
+                    </span>
+                  )}
+                </i>
               ))}
             </span>
           </span>{" "}
@@ -306,12 +387,31 @@ function Hero() {
       </h1>
 
       <p className="ui-hero-sub ui-rise" style={{ "--d": "270ms" }}>
-        Hi, I&apos;m {FIRST_NAME} — a full-stack developer from {CONTACT.location}. I
-        build customized systems around how a business actually flows — warehouse
-        management (WMS), inventory, RFID and barcode tracking — plus generative AI
-        with Claude and ChatGPT, interactive 3D, and UI/UX people can figure out
-        without a manual. I also do graphic and layout design.
+        Hi, I&apos;m {FIRST_NAME} — a full-stack developer from the{" "}
+        {CONTACT.location}. I build web, mobile and desktop apps, and customized
+        systems around how a business actually flows.
       </p>
+
+      {/* Focus areas as a scannable list rather than one long sentence. */}
+      <ul className="ui-hero-focus ui-rise" style={{ "--d": "340ms" }}>
+        {HERO_FOCUS.map((f) => (
+          <li key={f.title}>
+            <strong>
+              {f.title}
+              {f.logos && (
+                <span className="ui-hero-logos">
+                  {f.logos.map((l) => (
+                    <span key={l.name} className="ui-hero-logo" title={l.name}>
+                      <l.Logo aria-label={l.name} role="img" />
+                    </span>
+                  ))}
+                </span>
+              )}
+            </strong>
+            <span>{f.detail}</span>
+          </li>
+        ))}
+      </ul>
 
     </section>
   );
@@ -595,7 +695,7 @@ function Gallery() {
   );
 }
 
-function Contact({ onOpenCli }) {
+function Contact({ onOpenCli, onOpenResume }) {
   return (
     <section id="contact" className="ui-section ui-contact-section">
       <div className="ui-cta" data-reveal>
@@ -623,8 +723,11 @@ function Contact({ onOpenCli }) {
           <a href={CONTACT.linkedin} target="_blank" rel="noopener noreferrer">
             <span>LinkedIn</span>Earl Mike Sarabia
           </a>
-          <a href={CONTACT.resume} target="_blank" rel="noopener noreferrer">
-            <span>Résumé</span>Download PDF
+          <a
+            href="#resume"
+            onClick={onOpenResume}
+          >
+            <span>Résumé</span>View PDF
           </a>
           <p>
             <span>Based in</span>
@@ -647,7 +750,10 @@ function Contact({ onOpenCli }) {
             <FiGithub aria-hidden="true" />
             GitHub
           </a>
-          <a href={CONTACT.resume} target="_blank" rel="noopener noreferrer">
+          <a
+            href="#resume"
+            onClick={onOpenResume}
+          >
             Résumé
           </a>
           <button type="button" onClick={onOpenCli}>
@@ -665,12 +771,35 @@ const MODES = [
   { id: "system", label: "System", Icon: FiMonitor },
 ];
 
-const STACK = SKILLS_TEXT.split("|").map((s) => s.trim()).filter(Boolean);
+// Logo per stack item, drawn in the text colour. Anything unlisted just
+// shows its name.
+const STACK_ICONS = {
+  Laravel: SiLaravel,
+  PHP: SiPhp,
+  React: SiReact,
+  JavaScript: SiJavascript,
+  "Three.js": SiThreedotjs,
+  TailwindCSS: SiTailwindcss,
+  MySQL: SiMysql,
+  Firebase: SiFirebase,
+  "Android (Java)": SiAndroid,
+  Linux: SiLinux,
+  GitHub: SiGithub,
+  Automation: FiZap, // no brand mark — a generic bolt
+  WordPress: SiWordpress,
+  Figma: SiFigma,
+  Photoshop: SiAdobephotoshop,
+  "Premiere Pro": SiAdobepremierepro,
+};
+const STACK = SKILLS_TEXT.split("|")
+  .map((s) => s.trim())
+  .filter(Boolean)
+  .map((name) => ({ name, Icon: STACK_ICONS[name] }));
 
 /* Sidebar. Wide screens: a fixed column on the left. Below 900px: a drawer
    that slides in from the left, opened by the nav's menu button.
    Top to bottom: name, appearance picker, tech stack, contact details. */
-function SideRail({ pref, onChoose, open, onClose }) {
+function SideRail({ pref, onChoose, open, onClose, onOpenResume }) {
   // Drawer only: Escape closes it, and the page behind doesn't scroll.
   useEffect(() => {
     if (!open) return;
@@ -714,7 +843,10 @@ function SideRail({ pref, onChoose, open, onClose }) {
           <p className="ui-side-label">Tech stack</p>
           <ul>
             {STACK.map((s) => (
-              <li key={s}>{s}</li>
+              <li key={s.name}>
+                {s.Icon && <s.Icon aria-hidden="true" />}
+                {s.name}
+              </li>
             ))}
           </ul>
         </div>
@@ -763,7 +895,12 @@ function SideRail({ pref, onChoose, open, onClose }) {
           <a href={CONTACT.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
             <FiLinkedin aria-hidden="true" />
           </a>
-          <a href={CONTACT.resume} target="_blank" rel="noopener noreferrer" aria-label="Résumé" title="Résumé">
+          <a
+            href="#resume"
+            aria-label="Résumé"
+            title="Résumé"
+            onClick={onOpenResume}
+          >
             <FiFileText aria-hidden="true" />
           </a>
         </div>
@@ -778,7 +915,7 @@ function SideRail({ pref, onChoose, open, onClose }) {
    switch's flushSync runs inside the view-transition capture, where every
    millisecond spent rendering delays the reveal. */
 const Trail = memo(HalftoneTrail);
-const Page = memo(function Page({ onOpenCli }) {
+const Page = memo(function Page({ onOpenCli, onOpenResume }) {
   return (
     <main>
       <Hero />
@@ -788,7 +925,7 @@ const Page = memo(function Page({ onOpenCli }) {
       <Journey />
       <Awards />
       <Gallery />
-      <Contact onOpenCli={onOpenCli} />
+      <Contact onOpenCli={onOpenCli} onOpenResume={onOpenResume} />
     </main>
   );
 });
@@ -801,6 +938,25 @@ export default function Gui({ onOpenCli }) {
   const closeSide = useCallback(() => setSideOpen(false), []);
   const openSide = useCallback(() => setSideOpen(true), []);
 
+  // Résumé links point at "#resume", never at the PDF itself, so no click —
+  // plain, Ctrl/⌘ or middle — can download the file. Only the viewer's
+  // Download button does. A new tab opened on "#resume" starts with the
+  // viewer open.
+  const [resumeOpen, setResumeOpen] = useState(
+    () => typeof window !== "undefined" && window.location.hash === "#resume",
+  );
+  const closeResume = useCallback(() => {
+    setResumeOpen(false);
+    if (window.location.hash === "#resume") {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, []);
+  const openResume = useCallback((e) => {
+    e?.preventDefault();
+    setSideOpen(false); // the mobile drawer gives way to the viewer
+    setResumeOpen(true);
+  }, []);
+
   return (
     <div className="ui-root">
       <Trail />
@@ -812,8 +968,15 @@ export default function Gui({ onOpenCli }) {
         sideOpen={sideOpen}
         onOpenSide={openSide}
       />
-      <SideRail pref={pref} onChoose={choose} open={sideOpen} onClose={closeSide} />
-      <Page onOpenCli={onOpenCli} />
+      <SideRail
+        pref={pref}
+        onChoose={choose}
+        open={sideOpen}
+        onClose={closeSide}
+        onOpenResume={openResume}
+      />
+      <Page onOpenCli={onOpenCli} onOpenResume={openResume} />
+      <ResumeModal open={resumeOpen} url={CONTACT.resume} onClose={closeResume} />
     </div>
   );
 }
