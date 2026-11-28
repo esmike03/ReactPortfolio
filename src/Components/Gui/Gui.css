@@ -17,6 +17,24 @@
   --ui-serif: "Instrument Serif", "Times New Roman", serif;
   --ui-mono: var(--font-mono, ui-monospace, monospace);
 
+  /* Channel triplets so rules can pick their own alpha:
+     ink-rgb  → hairlines, faded text, underlines (flips with the theme)
+     shadow-rgb → drop shadows (always dark)
+     glass-rgb  → frosted fills and highlights */
+  --ui-ink-rgb: 52, 51, 59;
+  --ui-shadow-rgb: 52, 51, 59;
+  --ui-glass-rgb: 255, 255, 255;
+  --ui-thumb-a: #f1f0ed;
+  --ui-thumb-b: #e7e6e2;
+  --ui-aurora-alpha: 0.7;
+
+  /* Shared aurora palette — the hero glow and the nav glass both paint it. */
+  --ui-aurora:
+    radial-gradient(40% 60% at 20% 50%, rgba(47, 158, 143, 0.55), transparent 70%),
+    radial-gradient(35% 55% at 45% 40%, rgba(79, 111, 216, 0.5), transparent 70%),
+    radial-gradient(35% 60% at 70% 60%, rgba(138, 92, 214, 0.45), transparent 70%),
+    radial-gradient(30% 50% at 90% 45%, rgba(208, 86, 154, 0.4), transparent 70%);
+
   --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ui-max: 1080px;
 
@@ -28,6 +46,70 @@
   line-height: 1.6;
   letter-spacing: -0.011em;
   overflow-x: clip;
+  transition:
+    background-color 0.4s var(--ui-ease),
+    color 0.4s var(--ui-ease);
+}
+
+/* ── Dark theme ───────────────────────────────────────────── */
+/* Set on <html> by Gui.jsx; only the tokens change. */
+html[data-theme="dark"] .ui-root {
+  --ui-bg: #121216;
+  --ui-surface: #1b1b21;
+  --ui-ink: #ececf1;
+  --ui-ink-2: #a8a7b1;
+  --ui-ink-3: #85848e;
+  --ui-line: rgba(236, 236, 241, 0.12);
+  --ui-line-soft: rgba(236, 236, 241, 0.07);
+  --ui-live: #5fb48c;
+
+  --ui-ink-rgb: 236, 236, 241;
+  --ui-shadow-rgb: 0, 0, 0;
+  --ui-glass-rgb: 38, 38, 46;
+  --ui-thumb-a: #24242b;
+  --ui-thumb-b: #1a1a20;
+  --ui-aurora-alpha: 0.55;
+}
+html[data-mode="ui"][data-theme="dark"] {
+  color-scheme: dark;
+}
+html[data-mode="ui"][data-theme="dark"] body,
+html[data-mode="ui"][data-theme="dark"] ::-webkit-scrollbar-track {
+  background: #121216;
+  color: #ececf1;
+}
+html[data-mode="ui"][data-theme="dark"] ::selection {
+  background: rgba(236, 236, 241, 0.18);
+  color: #ececf1;
+}
+html[data-mode="ui"][data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(236, 236, 241, 0.18);
+}
+
+/* Theme switch reveal — Gui.jsx drives the circle on the new snapshot, so
+   switch off the default cross-fade. While it runs, element transitions are
+   paused too, so the revealed side shows final colours, not a mid-fade. */
+html[data-mode="ui"]::view-transition-old(root),
+html[data-mode="ui"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-theme-switching] .ui-root,
+html[data-theme-switching] .ui-root * {
+  transition: none !important;
+}
+/* The dot canvas (HalftoneTrail) gets its own capture while switching, so
+   its ripple is drawn live above both themes instead of being frozen in the
+   old snapshot or cut off by the reveal clip. Only the live view is shown. */
+html[data-theme-switching] .ui-halftone-trail {
+  view-transition-name: ui-dots;
+}
+html::view-transition-group(ui-dots),
+html::view-transition-new(ui-dots) {
+  animation: none;
+}
+html::view-transition-old(ui-dots) {
+  display: none;
 }
 
 /* Paint the page shell light while this mode is on. */
@@ -106,27 +188,139 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
 }
 
 /* ── Nav ──────────────────────────────────────────────────── */
-/* Fully transparent — content scrolls behind it, no bar, no blur. */
+/* Plain transparent bar at the top of the page; scrolls away with it. */
 .ui-nav {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 50;
   background: transparent;
+}
+
+/* Mobile menu button — opens the sidebar drawer. Wide screens show the
+   sidebar as a column, so the button is hidden there. */
+.ui-menu-btn {
+  display: none;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  margin-left: -6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-ink-2);
+  cursor: pointer;
+  transition:
+    color 0.3s var(--ui-ease),
+    background 0.3s var(--ui-ease);
+}
+.ui-menu-btn:hover {
+  color: var(--ui-ink);
+  background: rgba(var(--ui-ink-rgb), 0.07);
+}
+.ui-menu-btn svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 899px) {
+  .ui-menu-btn {
+    display: grid;
+  }
+}
+
+/* Theme toggle — same quiet look as the Terminal button. */
+.ui-theme-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-ink-2);
+  cursor: pointer;
+  transition:
+    color 0.3s var(--ui-ease),
+    background 0.3s var(--ui-ease),
+    transform 0.45s var(--ui-ease);
+}
+.ui-theme-btn:hover {
+  color: var(--ui-ink);
+  background: rgba(var(--ui-ink-rgb), 0.07);
+  transform: rotate(-18deg);
+}
+.ui-theme-btn {
+  position: relative;
+  isolation: isolate;
+}
+.ui-theme-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.ui-theme-icon {
+  display: grid;
+  place-items: center;
+}
+/* Fresh icon spins and springs in on every switch. */
+.ui-theme-icon.is-switched {
+  animation: ui-icon-in 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes ui-icon-in {
+  from {
+    opacity: 0;
+    transform: rotate(-140deg) scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A short aurora puff from the button — it sits at the centre of the
+   reveal circle, so it reads as the source of the new theme. */
+.ui-theme-burst {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    rgba(47, 158, 143, 0.9),
+    rgba(79, 111, 216, 0.9),
+    rgba(138, 92, 214, 0.9),
+    rgba(208, 86, 154, 0.9),
+    rgba(47, 158, 143, 0.9)
+  );
+  filter: blur(6px);
+  animation: ui-burst 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes ui-burst {
+  from {
+    opacity: 0.9;
+    transform: scale(0.4) rotate(0deg);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.4) rotate(140deg);
+  }
 }
 
 .ui-nav-inner {
   max-width: var(--ui-max);
   margin: 0 auto;
-  padding: 16px 24px;
+  padding: 6px 24px;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 24px;
 }
 
 .ui-cli-btn {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 4px;
+  padding: 4px;
   border: none;
   background: transparent;
   color: var(--ui-ink-2);
@@ -283,7 +477,7 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
 .ui-section {
   max-width: var(--ui-max);
   margin: 0 auto;
-  padding: 84px 24px;
+  padding: 56px 24px;
 }
 
 .ui-label {
@@ -316,7 +510,7 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
 .ui-hero {
   max-width: var(--ui-max);
   margin: 0 auto;
-  padding: clamp(52px, 9vh, 88px) 24px 72px;
+  padding: clamp(52px, 9vh, 88px) 24px 44px;
 }
 
 .ui-hero-name {
@@ -336,12 +530,104 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
 .ui-line {
   display: block;
 }
+
+/* Aurora — text stays ink-coloured; a soft, blurred band of colour
+   drifts behind it. */
+.ui-hero-title {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+}
+.ui-hero-title::before {
+  content: "";
+  position: absolute;
+  inset: -30% -12%;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ui-aurora);
+  filter: blur(40px);
+  opacity: 0;
+  animation:
+    ui-aurora-in 1.6s var(--ui-ease) 300ms forwards,
+    ui-aurora 16s ease-in-out infinite alternate;
+}
+@keyframes ui-aurora-in {
+  to {
+    opacity: var(--ui-aurora-alpha);
+  }
+}
+@keyframes ui-aurora {
+  0% {
+    transform: translateX(-4%) scale(1);
+  }
+  50% {
+    transform: translateX(3%) scale(1.08, 0.94);
+  }
+  100% {
+    transform: translateX(-2%) scale(0.96, 1.06);
+  }
+}
 .ui-hero-title em {
   font-family: var(--ui-serif);
   font-style: italic;
   font-weight: 400;
   letter-spacing: -0.01em;
 }
+
+/* ── Free-transform box around "simple" ──────────────────── */
+/* A thin selection outline with eight square handles, like an editor's
+   resize box. Draws in after the headline has risen. */
+/* Ink, so it is black in light mode and flips with the theme. */
+.ui-root {
+  --ui-xform: var(--ui-ink);
+}
+.ui-xform {
+  position: relative;
+  display: inline-block;
+}
+.ui-xform-box {
+  position: absolute;
+  /* A little air around the glyphs; the bottom clears the "p" descender,
+     the right the italic overhang. */
+  inset: 0.02em -0.12em -0.1em -0.1em;
+  border: 1px solid var(--ui-xform);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.06);
+  animation: ui-xform-in 0.7s var(--ui-ease) 0.75s forwards;
+}
+@keyframes ui-xform-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ui-xform-h {
+  position: absolute;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px; /* centre the square on the outline */
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-xform);
+  transform: scale(0);
+  /* Corners pop first, then the midpoints. */
+  animation: ui-xform-handle 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation-delay: calc(0.95s + var(--hd, 0ms));
+}
+@keyframes ui-xform-handle {
+  to {
+    transform: none;
+  }
+}
+.ui-xform-tl { left: 0; top: 0; }
+.ui-xform-tr { left: 100%; top: 0; --hd: 40ms; }
+.ui-xform-br { left: 100%; top: 100%; --hd: 80ms; }
+.ui-xform-bl { left: 0; top: 100%; --hd: 120ms; }
+.ui-xform-t { left: 50%; top: 0; --hd: 180ms; }
+.ui-xform-r { left: 100%; top: 50%; --hd: 220ms; }
+.ui-xform-b { left: 50%; top: 100%; --hd: 260ms; }
+.ui-xform-l { left: 0; top: 50%; --hd: 300ms; }
 
 .ui-hero-sub {
   margin-top: 26px;
@@ -351,8 +637,10 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
 }
 
 /* ── Marquee strip ────────────────────────────────────────── */
+/* Lives in the sticky nav, filling the space left of the Terminal button. */
 .ui-marquee {
-  padding: 22px 0;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(
     90deg,
@@ -483,10 +771,10 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
 .ui-card:hover {
   /* Lift, plus wherever the cursor is dragging it. */
   transform: translate3d(var(--mx), calc(var(--my) - 5px), 0) rotate(var(--mr));
-  border-color: rgba(52, 51, 59, 0.13);
+  border-color: rgba(var(--ui-ink-rgb), 0.13);
   /* Wide and faint, matching the carousel: blur grows faster than the offset
      so it reads as the card rising off the page, not as a darker edge. */
-  box-shadow: 0 30px 64px rgba(52, 51, 59, 0.12);
+  box-shadow: 0 30px 64px rgba(var(--ui-shadow-rgb), 0.12);
   /* Short enough to track the pointer, long enough to smooth it out. */
   transition-duration: 0.28s, 0.5s, 0.5s;
 }
@@ -499,8 +787,8 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
   place-items: center;
   overflow: hidden;
   background:
-    radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.9), transparent 60%),
-    linear-gradient(135deg, #f1f0ed, #e7e6e2);
+    radial-gradient(120% 90% at 20% 0%, rgba(var(--ui-glass-rgb), 0.9), transparent 60%),
+    linear-gradient(135deg, var(--ui-thumb-a), var(--ui-thumb-b));
 }
 .ui-thumb img {
   width: 100%;
@@ -591,11 +879,11 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(var(--ui-glass-rgb), 0.78);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 4px 14px rgba(52, 51, 59, 0.1);
+  border: 1px solid rgba(var(--ui-glass-rgb), 0.7);
+  box-shadow: 0 4px 14px rgba(var(--ui-shadow-rgb), 0.1);
   color: var(--ui-ink-2);
   transition:
     transform 0.45s var(--ui-ease),
@@ -608,7 +896,7 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
 }
 .ui-card:hover .ui-card-go {
   transform: translate(2px, -2px);
-  background: #fff;
+  background: rgb(var(--ui-glass-rgb));
   color: var(--ui-ink);
 }
 
@@ -699,7 +987,7 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
   background: var(--ui-line-soft);
 }
 .ui-timeline::after {
-  background: rgba(52, 51, 59, 0.3);
+  background: rgba(var(--ui-ink-rgb), 0.3);
   transform-origin: top;
   transform: scaleY(var(--fill, 0));
 }
@@ -717,11 +1005,11 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.04em;
-  color: rgba(52, 51, 59, 0.2);
+  color: rgba(var(--ui-ink-rgb), 0.2);
   transition: color 0.45s var(--ui-ease);
 }
 .ui-tl-item:hover .ui-tl-year {
-  color: rgba(52, 51, 59, 0.42);
+  color: rgba(var(--ui-ink-rgb), 0.42);
 }
 
 .ui-tl-main {
@@ -771,11 +1059,9 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
 }
 
 /* ── Halftone cursor trail ────────────────────────────────── */
-/* Plain green dots, no blend trickery: the field reads the same over paper,
-   over a white card and over a photo, which the old `difference` negative did
-   not. `color` is the resting ink and --trail-hot is what it shifts to over
-   something hoverable; HalftoneTrail.jsx reads both back, so both live here in
-   the palette rather than hard-coded in the script.
+/* Plain ink dots, no blend trickery: the field reads the same over paper,
+   over a card and over a photo. `color` is the ink HalftoneTrail.jsx reads
+   back, so it lives here in the palette and follows the theme.
    Above the nav too (z-50), so the effect doesn't stop at the header. */
 .ui-halftone-trail {
   position: fixed;
@@ -785,10 +1071,6 @@ html[data-mode="ui"] ::-webkit-scrollbar-thumb {
   z-index: 60;
   pointer-events: none;
   color: var(--ui-ink);
-  /* The terminal's own phosphor green, so the two modes share one green rather
-     than each having its own. Fully saturated — the muted palette greens all
-     read as grey at dot size. */
-  --trail-hot: #00ff41;
 }
 
 /* ── Hidden system cursor ─────────────────────────────────── */
@@ -957,6 +1239,43 @@ html[data-cursor-hidden="1"] .ui-root * {
 .ui-award-title {
   font-size: 16px;
   font-weight: 600;
+  color: var(--ui-ink-2);
+  /* font-size rather than a scale transform, so the row really widens and
+     pushes the laurels apart instead of the text growing over them. */
+  transition:
+    font-size 0.45s var(--ui-ease),
+    letter-spacing 0.45s var(--ui-ease),
+    color 0.3s var(--ui-ease);
+}
+
+/* Hover — the title grows and darkens; the laurels open out around it. */
+/* Restates the [data-reveal] entrance (same timings) alongside the gap. */
+.ui-award {
+  transition:
+    gap 0.45s var(--ui-ease),
+    opacity 1s var(--ui-ease) var(--d, 0ms),
+    transform 1s var(--ui-ease) var(--d, 0ms),
+    filter 1s var(--ui-ease) var(--d, 0ms);
+}
+.ui-award-mark {
+  transition:
+    transform 0.45s var(--ui-ease),
+    color 0.3s var(--ui-ease);
+}
+.ui-award:hover {
+  gap: 30px;
+}
+.ui-award:hover .ui-award-title {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  color: var(--ui-ink);
+}
+.ui-award:hover .ui-award-mark {
+  color: var(--ui-ink-2);
+  transform: scaleX(-1) rotate(-10deg) scale(1.12);
+}
+.ui-award:hover .ui-award-mark-right {
+  transform: rotate(-10deg) scale(1.12);
 }
 .ui-award-org {
   margin-top: 3px;
@@ -1018,13 +1337,13 @@ html[data-cursor-hidden="1"] .ui-root * {
   padding: 7px;
   border-radius: 11px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(var(--ui-glass-rgb), 0.3);
   backdrop-filter: blur(14px) saturate(150%);
   -webkit-backdrop-filter: blur(14px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(var(--ui-glass-rgb), 0.6);
   box-shadow:
-    0 8px 28px rgba(52, 51, 59, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    0 8px 28px rgba(var(--ui-shadow-rgb), 0.06),
+    inset 0 1px 0 rgba(var(--ui-glass-rgb), 0.7);
   /* The magnet drift rides on `translate` rather than being folded into the
      transform above: it's a separate property, so it can track the cursor at
      its own quick tempo while the deck keeps its slow 0.75s swing. */
@@ -1043,18 +1362,18 @@ html[data-cursor-hidden="1"] .ui-root * {
   /* Wide and faint — the shadow reads as the slide rising off the page, so it
      spreads and softens rather than darkening. */
   box-shadow:
-    0 20px 44px rgba(52, 51, 59, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    0 20px 44px rgba(var(--ui-shadow-rgb), 0.1),
+    inset 0 1px 0 rgba(var(--ui-glass-rgb), 0.7);
 }
 .ui-slide.is-rising {
   --lift: -26px;
 }
 
 .ui-slide.is-active {
-  background: rgba(255, 255, 255, 0.42);
+  background: rgba(var(--ui-glass-rgb), 0.42);
   box-shadow:
-    0 22px 48px rgba(52, 51, 59, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 22px 48px rgba(var(--ui-shadow-rgb), 0.1),
+    inset 0 1px 0 rgba(var(--ui-glass-rgb), 0.85);
 }
 
 .ui-slide a,
@@ -1083,8 +1402,8 @@ html[data-cursor-hidden="1"] .ui-root * {
   /* Deeper than the resting active shadow, on the same blur-grows-faster
      curve, so the zoom and the shadow read as one movement. */
   box-shadow:
-    0 34px 72px rgba(52, 51, 59, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 34px 72px rgba(var(--ui-shadow-rgb), 0.14),
+    inset 0 1px 0 rgba(var(--ui-glass-rgb), 0.85);
 }
 
 .ui-carousel-bar {
@@ -1145,8 +1464,8 @@ html[data-cursor-hidden="1"] .ui-root * {
 .ui-carousel-nav button:hover {
   transform: translateY(-2px);
   color: var(--ui-ink);
-  border-color: rgba(52, 51, 59, 0.16);
-  box-shadow: 0 14px 28px rgba(52, 51, 59, 0.09);
+  border-color: rgba(var(--ui-ink-rgb), 0.16);
+  box-shadow: 0 14px 28px rgba(var(--ui-shadow-rgb), 0.09);
 }
 .ui-carousel-nav button:active {
   transform: translateY(0);
@@ -1180,7 +1499,7 @@ html[data-cursor-hidden="1"] .ui-root * {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
-  text-decoration-color: rgba(52, 51, 59, 0.3);
+  text-decoration-color: rgba(var(--ui-ink-rgb), 0.3);
   transition:
     color 0.35s var(--ui-ease),
     text-decoration-color 0.35s var(--ui-ease);
@@ -1295,10 +1614,10 @@ html[data-cursor-hidden="1"] .ui-root * {
 
 @media (max-width: 700px) {
   .ui-section {
-    padding: 76px 20px;
+    padding: 52px 20px;
   }
   .ui-hero {
-    padding: 56px 20px 64px;
+    padding: 56px 20px 40px;
   }
   .ui-nav-inner {
     padding-left: 20px;
@@ -1335,6 +1654,338 @@ html[data-cursor-hidden="1"] .ui-root * {
   .ui-endbar-links {
     gap: 18px;
     flex-wrap: wrap;
+  }
+}
+
+/* ── Sidebar ──────────────────────────────────────────────── */
+/* Wide screens (≥900px): a full-height column on the left with a divider
+   down its right edge; the page makes room for it (padding on .ui-root),
+   so the content column narrows rather than being overlapped.
+   Below 900px: a drawer that slides in from the left over a dimmed page,
+   opened by the nav's menu button. */
+.ui-root {
+  --ui-side-w: 240px;
+}
+@media (min-width: 900px) {
+  .ui-root {
+    padding-left: var(--ui-side-w);
+  }
+}
+.ui-side {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 40;
+  width: var(--ui-side-w);
+  display: flex;
+  flex-direction: column;
+  /* Spacing scales with the screen height so the whole column fits without
+     scrolling — roomy on tall screens, tight on short laptop ones. */
+  gap: clamp(10px, 2.6vh, 22px);
+  padding: clamp(16px, 3.4vh, 28px) 20px clamp(14px, 3vh, 26px) 26px;
+  box-sizing: border-box;
+  overflow: hidden;
+  /* Transparent on wide screens — nothing scrolls under it. */
+  background: transparent;
+  border-right: 1px solid var(--ui-line);
+}
+.ui-side > * {
+  flex-shrink: 0;
+  animation: ui-side-in 0.9s var(--ui-ease) both;
+}
+.ui-side > :nth-child(1) { animation-delay: 0.45s; }
+.ui-side > :nth-child(2) { animation-delay: 0.55s; }
+.ui-side > :nth-child(3) { animation-delay: 0.65s; }
+.ui-side > :nth-child(4) { animation-delay: 0.75s; }
+@keyframes ui-side-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+.ui-side-backdrop {
+  display: none;
+}
+@media (max-width: 899px) {
+  .ui-side {
+    z-index: 90;
+    width: min(300px, 86vw);
+    padding: 22px 20px 24px 22px;
+    background: var(--ui-bg); /* a drawer sits over content: needs a fill */
+    box-shadow: 0 0 60px rgba(var(--ui-shadow-rgb), 0.18);
+    transform: translateX(-100%);
+    /* Hidden (and out of the tab order) once it has slid away. */
+    visibility: hidden;
+    transition:
+      transform 0.45s var(--ui-ease),
+      visibility 0s linear 0.45s;
+  }
+  .ui-side.is-open {
+    transform: none;
+    visibility: visible;
+    transition:
+      transform 0.45s var(--ui-ease),
+      visibility 0s;
+  }
+  .ui-side > * {
+    animation: none; /* the slide is the entrance here */
+  }
+  .ui-side-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 85;
+    background: rgba(var(--ui-shadow-rgb), 0.32);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s var(--ui-ease);
+  }
+  .ui-side-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Name row at the very top, set off by a hairline below. */
+.ui-side-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.ui-side-head {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-decoration: none;
+}
+.ui-side-close {
+  display: none;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  margin: -4px -6px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-ink-2);
+  cursor: pointer;
+}
+.ui-side-close:hover {
+  color: var(--ui-ink);
+  background: rgba(var(--ui-ink-rgb), 0.07);
+}
+.ui-side-close svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 899px) {
+  .ui-side-close {
+    display: grid;
+  }
+}
+
+.ui-side-label {
+  margin-bottom: 10px;
+  font-family: var(--ui-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ui-ink-3);
+}
+
+/* Tech stack fills the free middle of the column. */
+.ui-side-stack {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.ui-side-stack ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ui-side-stack li {
+  padding: 4px 9px;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ui-ink-2);
+  transition:
+    color 0.3s var(--ui-ease),
+    border-color 0.3s var(--ui-ease);
+}
+.ui-side-stack li:hover {
+  color: var(--ui-ink);
+  border-color: rgba(var(--ui-ink-rgb), 0.25);
+}
+
+/* Appearance — light / dark / system as one row of icon buttons. */
+.ui-side-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+}
+.ui-side-modes button {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ui-ink-3);
+  cursor: pointer;
+  transition:
+    color 0.3s var(--ui-ease),
+    background 0.3s var(--ui-ease);
+}
+.ui-side-modes button:hover {
+  color: var(--ui-ink-2);
+  background: rgba(var(--ui-ink-rgb), 0.05);
+}
+.ui-side-modes button.is-active {
+  color: var(--ui-ink);
+  background: rgba(var(--ui-ink-rgb), 0.1);
+}
+.ui-side-modes svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Contact block at the bottom, set off by a hairline. */
+.ui-side-card {
+  padding-top: 18px;
+  border-top: 1px solid var(--ui-line);
+}
+.ui-side-name {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ui-ink);
+}
+.ui-side-role {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ui-ink-3);
+}
+.ui-side-contact {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 7px;
+}
+.ui-side-contact a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ui-ink-2);
+  text-decoration: none;
+  transition: color 0.3s var(--ui-ease);
+}
+.ui-side-contact a span {
+  min-width: 0;
+  white-space: nowrap; /* one line; ellipsis only if a screen is too tight */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-side-contact svg {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  color: var(--ui-ink-3);
+}
+.ui-side-contact a:hover {
+  color: var(--ui-ink);
+}
+.ui-side-links {
+  margin-top: 14px;
+  display: flex;
+  gap: 6px;
+}
+.ui-side-links a {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line);
+  color: var(--ui-ink-2);
+  transition:
+    color 0.3s var(--ui-ease),
+    border-color 0.3s var(--ui-ease),
+    transform 0.35s var(--ui-ease);
+}
+.ui-side-links a:hover {
+  color: var(--ui-ink);
+  border-color: rgba(var(--ui-ink-rgb), 0.25);
+  transform: translateY(-2px);
+}
+.ui-side-links svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Fit without scrolling: inner spacing follows the screen height too, and
+   short screens (most laptops at 125–150% scaling) get a tighter set. */
+.ui-side-top {
+  padding-bottom: clamp(10px, 2.2vh, 18px);
+}
+.ui-side-card {
+  padding-top: clamp(10px, 2.2vh, 18px);
+}
+@media (max-height: 760px) {
+  .ui-side-label {
+    margin-bottom: 7px;
+  }
+  .ui-side-stack ul {
+    gap: 5px;
+  }
+  .ui-side-stack li {
+    padding: 3px 8px;
+    font-size: 11.5px;
+  }
+  .ui-side-modes button {
+    height: 27px;
+  }
+  .ui-side-contact {
+    gap: 5px;
+  }
+  .ui-side-links {
+    margin-top: 10px;
+  }
+  .ui-side-links a {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (max-height: 600px) {
+  .ui-side-role {
+    display: none;
+  }
+  .ui-side-stack li {
+    padding: 2px 7px;
+    font-size: 11px;
+  }
+  .ui-side-links {
+    margin-top: 8px;
   }
 }
 

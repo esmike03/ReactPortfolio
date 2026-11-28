@@ -1,10 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { flushSync } from "react-dom";
 import {
   FiArrowUpRight,
+  FiFileText,
   FiGithub,
   FiImage,
   FiLinkedin,
+  FiMail,
+  FiMenu,
+  FiMonitor,
+  FiMoon,
+  FiPhone,
+  FiSun,
   FiTerminal,
+  FiX,
 } from "react-icons/fi";
 import "./Gui.css";
 import VisualCarousel from "./VisualCarousel";
@@ -18,6 +35,7 @@ import {
   SERVICES,
   MARQUEE,
   CONTACT,
+  SKILLS_TEXT,
 } from "../Terminal/data";
 
 function prefersReducedMotion() {
@@ -59,10 +77,195 @@ function useReveal() {
   }, []);
 }
 
-function Nav({ onOpenCli }) {
+const THEME_KEY = "ui-theme";
+
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+/* The visitor's choice: "light", "dark" or "system" (follow the OS).
+   Saved choice first; with nothing saved, follow the system. */
+function initialPref() {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    if (saved === "light" || saved === "dark" || saved === "system") return saved;
+  } catch {
+    /* storage blocked — fall through */
+  }
+  return "system";
+}
+
+/* Live OS setting, so "system" follows a change made while the page is open. */
+const systemDark = {
+  subscribe(cb) {
+    if (typeof window.matchMedia !== "function") return () => {};
+    const mq = window.matchMedia(DARK_QUERY);
+    mq.addEventListener("change", cb);
+    return () => mq.removeEventListener("change", cb);
+  },
+  get: () =>
+    typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches,
+};
+
+/* `pref` is what was chosen; `theme` is what it resolves to right now.
+   The resolved theme lives on <html> so the page shell (body, scrollbar)
+   follows it too, and is removed on unmount so the terminal mode is left
+   untouched. */
+function useTheme() {
+  const [pref, setPref] = useState(initialPref);
+  const osDark = useSyncExternalStore(systemDark.subscribe, systemDark.get);
+  const theme = pref === "system" ? (osDark ? "dark" : "light") : pref;
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(THEME_KEY, pref);
+    } catch {
+      /* storage blocked — theme still works for this visit */
+    }
+  }, [pref]);
+
+  useEffect(() => () => delete document.documentElement.dataset.theme, []);
+
+  // Bumped on every user toggle — keys the icon spin and the aurora burst
+  // so they replay each time, but never on first load.
+  const [switches, setSwitches] = useState(0);
+  const busy = useRef(false);
+
+  /* Pick a preference. When that changes what is on screen, the new theme
+     grows out of the clicked control as a circle while the old one dims
+     underneath, and HalftoneTrail sweeps a ripple of dots along the circle's
+     edge. Uses the View Transitions API where available; elsewhere it falls
+     back to the plain colour fade on .ui-root (plus the ripple). Reduced
+     motion: instant. */
+  const choose = (nextPref, e) => {
+    if (busy.current || nextPref === pref) return; // one switch at a time
+    const nextTheme =
+      nextPref === "system" ? (systemDark.get() ? "dark" : "light") : nextPref;
+    // e.g. light → system while the OS is light: nothing visible changes.
+    if (nextTheme === theme) {
+      setPref(nextPref);
+      return;
+    }
+    const html = document.documentElement;
+    const still = prefersReducedMotion();
+
+    const rect = e?.currentTarget?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const y = rect ? rect.top + rect.height / 2 : 0;
+    const r = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+    const at = `at ${x}px ${y}px`;
+    const DURATION = 850;
+    // HalftoneTrail draws the dot ripple; its easing mirrors the clip's.
+    // `edge` (the incoming background colour) turns on its halftone border,
+    // which only makes sense when there is a reveal circle to soften.
+    const ripple = (edge, anim) =>
+      window.dispatchEvent(
+        new CustomEvent("ui:theme-ripple", {
+          detail: { x, y, r, duration: DURATION, edge, anim },
+        }),
+      );
+
+    // flushSync so the DOM has the new theme before the "after" snapshot.
+    const apply = () =>
+      flushSync(() => {
+        setPref(nextPref);
+        setSwitches((n) => n + 1);
+      });
+
+    if (still) {
+      apply();
+      return;
+    }
+    if (typeof document.startViewTransition !== "function") {
+      apply();
+      ripple();
+      return;
+    }
+
+    busy.current = true;
+    html.dataset.themeSwitching = "1";
+    const vt = document.startViewTransition(apply);
+    vt.ready
+      .then(() => {
+        // Transitions are paused while switching, so this is already the
+        // final colour, matching the new snapshot exactly.
+        const root = document.querySelector(".ui-root");
+        const edge = root ? getComputedStyle(root).backgroundColor : undefined;
+        // Slow start, then sweeps out — the circle "breathes" before it
+        // covers the page instead of snapping open.
+        const reveal = html.animate(
+          { clipPath: [`circle(0px ${at})`, `circle(${r}px ${at})`] },
+          {
+            duration: DURATION,
+            easing: "cubic-bezier(0.65, 0, 0.25, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        );
+        // The outgoing theme dims and desaturates as it is covered.
+        html.animate(
+          {
+            filter: ["none", "brightness(0.82) saturate(0.6)"],
+          },
+          {
+            duration: DURATION,
+            easing: "ease-in",
+            fill: "forwards",
+            pseudoElement: "::view-transition-old(root)",
+          },
+        );
+        // Handing over the Animation lets the dots run on its exact clock.
+        ripple(edge, reveal);
+      })
+      .catch(() => {});
+    vt.finished.finally(() => {
+      busy.current = false;
+      delete html.dataset.themeSwitching;
+    });
+  };
+  // The nav's sun/moon button flips between explicit light and dark.
+  const toggle = (e) => choose(theme === "dark" ? "light" : "dark", e);
+
+  return { theme, pref, choose, toggle, switches };
+}
+
+function Nav({ onOpenCli, theme, onToggleTheme, switches, sideOpen, onOpenSide }) {
+  const dark = theme === "dark";
+  const played = switches > 0 ? " is-switched" : "";
   return (
     <header className="ui-nav">
       <div className="ui-nav-inner">
+        {/* Mobile only — opens the sidebar as a drawer. */}
+        <button
+          type="button"
+          className="ui-menu-btn"
+          onClick={onOpenSide}
+          aria-label="Open menu"
+          aria-controls="ui-side"
+          aria-expanded={sideOpen}
+        >
+          <FiMenu aria-hidden="true" />
+        </button>
+        <Marquee />
+        <button
+          type="button"
+          className="ui-theme-btn"
+          onClick={onToggleTheme}
+          aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+          title={dark ? "Light mode" : "Dark mode"}
+        >
+          {/* Keyed so each toggle remounts them and replays the animation. */}
+          <span key={`i${switches}`} className={`ui-theme-icon${played}`}>
+            {dark ? <FiSun aria-hidden="true" /> : <FiMoon aria-hidden="true" />}
+          </span>
+          {switches > 0 && (
+            <span key={`b${switches}`} className="ui-theme-burst" aria-hidden="true" />
+          )}
+        </button>
         <button type="button" className="ui-cli-btn" onClick={onOpenCli}>
           <FiTerminal aria-hidden="true" />
           {/* data-text feeds the two offset copies the hover glitch draws
@@ -88,13 +291,26 @@ function Hero() {
           I build websites
         </span>
         <span className="ui-line ui-rise" style={{ "--d": "170ms" }}>
-          that feel <em>simple</em> to use.
+          that feel{" "}
+          {/* Photoshop-style free-transform box around the word. */}
+          <span className="ui-xform">
+            <em>simple</em>
+            <span className="ui-xform-box" aria-hidden="true">
+              {["tl", "t", "tr", "r", "br", "b", "bl", "l"].map((h) => (
+                <i key={h} className={`ui-xform-h ui-xform-${h}`} />
+              ))}
+            </span>
+          </span>{" "}
+          to use.
         </span>
       </h1>
 
       <p className="ui-hero-sub ui-rise" style={{ "--d": "270ms" }}>
-        Hi, I&apos;m {FIRST_NAME} — a web developer from {CONTACT.location}. I turn
-        ideas into websites and apps people can figure out without a manual.
+        Hi, I&apos;m {FIRST_NAME} — a full-stack developer from {CONTACT.location}. I
+        build customized systems around how a business actually flows — warehouse
+        management (WMS), inventory, RFID and barcode tracking — plus generative AI
+        with Claude and ChatGPT, interactive 3D, and UI/UX people can figure out
+        without a manual. I also do graphic and layout design.
       </p>
 
     </section>
@@ -331,7 +547,9 @@ function Awards() {
         note="Wins picked up along the way."
       />
 
-      <ul className="ui-awards">
+      {/* data-trail-off: HalftoneTrail goes quiet over the list so the
+          hover grow reads cleanly — no dots and no cursor there. */}
+      <ul className="ui-awards" data-trail-off>
         {AWARDS.map((a, i) => (
           <li
             key={a.id}
@@ -441,24 +659,161 @@ function Contact({ onOpenCli }) {
   );
 }
 
+const MODES = [
+  { id: "light", label: "Light", Icon: FiSun },
+  { id: "dark", label: "Dark", Icon: FiMoon },
+  { id: "system", label: "System", Icon: FiMonitor },
+];
+
+const STACK = SKILLS_TEXT.split("|").map((s) => s.trim()).filter(Boolean);
+
+/* Sidebar. Wide screens: a fixed column on the left. Below 900px: a drawer
+   that slides in from the left, opened by the nav's menu button.
+   Top to bottom: name, appearance picker, tech stack, contact details. */
+function SideRail({ pref, onChoose, open, onClose }) {
+  // Drawer only: Escape closes it, and the page behind doesn't scroll.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === "Escape" && onClose();
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      html.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
+  return (
+    <>
+      <div
+        className={`ui-side-backdrop${open ? " is-open" : ""}`}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <aside id="ui-side" className={`ui-side${open ? " is-open" : ""}`}>
+        <div className="ui-side-top">
+          {/* Name at the very top of the column. */}
+          <a href="#top" className="ui-side-head" onClick={onClose}>
+            <span className="ui-side-name">Earl Mike</span>
+            <span className="ui-side-role">Full-stack developer · {CONTACT.location}</span>
+          </a>
+          <button
+            type="button"
+            className="ui-side-close"
+            onClick={onClose}
+            aria-label="Close menu"
+          >
+            <FiX aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Tech stack fills the free middle of the column. */}
+        <div className="ui-side-stack">
+          <p className="ui-side-label">Tech stack</p>
+          <ul>
+            {STACK.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Appearance — three icon buttons on one line, below the stack. */}
+        <div className="ui-side-modes" role="radiogroup" aria-label="Appearance">
+          {MODES.map((m) => {
+            const on = pref === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={m.label}
+                title={m.label}
+                className={on ? "is-active" : undefined}
+                onClick={(e) => onChoose(m.id, e)}
+              >
+                <m.Icon aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Contact block, pinned to the bottom of the column. */}
+      <div className="ui-side-card">
+        <ul className="ui-side-contact">
+          <li>
+            <a href={`mailto:${CONTACT.email}`}>
+              <FiMail aria-hidden="true" />
+              <span>{CONTACT.email}</span>
+            </a>
+          </li>
+          <li>
+            <a href={`tel:${CONTACT.phone.replace(/\s+/g, "")}`}>
+              <FiPhone aria-hidden="true" />
+              <span>{CONTACT.phone}</span>
+            </a>
+          </li>
+        </ul>
+        <div className="ui-side-links">
+          <a href={CONTACT.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+            <FiGithub aria-hidden="true" />
+          </a>
+          <a href={CONTACT.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
+            <FiLinkedin aria-hidden="true" />
+          </a>
+          <a href={CONTACT.resume} target="_blank" rel="noopener noreferrer" aria-label="Résumé" title="Résumé">
+            <FiFileText aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+      </aside>
+    </>
+  );
+}
+
+/* Memoised so a theme switch re-renders only the nav. Theming is pure CSS
+   (tokens under html[data-theme]), so nothing here depends on it — and the
+   switch's flushSync runs inside the view-transition capture, where every
+   millisecond spent rendering delays the reveal. */
+const Trail = memo(HalftoneTrail);
+const Page = memo(function Page({ onOpenCli }) {
+  return (
+    <main>
+      <Hero />
+      <Work />
+      <Commits />
+      <About />
+      <Journey />
+      <Awards />
+      <Gallery />
+      <Contact onOpenCli={onOpenCli} />
+    </main>
+  );
+});
+
 export default function Gui({ onOpenCli }) {
   useReveal();
+  const { theme, pref, choose, toggle, switches } = useTheme();
+  // Mobile drawer for the sidebar (always shown as a column on wide screens).
+  const [sideOpen, setSideOpen] = useState(false);
+  const closeSide = useCallback(() => setSideOpen(false), []);
+  const openSide = useCallback(() => setSideOpen(true), []);
 
   return (
     <div className="ui-root">
-      <HalftoneTrail />
-      <Nav onOpenCli={onOpenCli} />
-      <main>
-        <Hero />
-        <Marquee />
-        <Work />
-        <Commits />
-        <About />
-        <Journey />
-        <Awards />
-        <Gallery />
-        <Contact onOpenCli={onOpenCli} />
-      </main>
+      <Trail />
+      <Nav
+        onOpenCli={onOpenCli}
+        theme={theme}
+        onToggleTheme={toggle}
+        switches={switches}
+        sideOpen={sideOpen}
+        onOpenSide={openSide}
+      />
+      <SideRail pref={pref} onChoose={choose} open={sideOpen} onClose={closeSide} />
+      <Page onOpenCli={onOpenCli} />
     </div>
   );
 }
