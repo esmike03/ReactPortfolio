@@ -53,6 +53,7 @@ import "./Gui.css";
 import VisualCarousel from "./VisualCarousel";
 import GithubHalftone from "./GithubHalftone";
 import HalftoneTrail from "./HalftoneTrail";
+import RaindropLens from "./RaindropLens";
 import { FaJava } from "react-icons/fa"; // Simple Icons dropped the Java mark
 import { VscVscode } from "react-icons/vsc"; // Simple Icons dropped the VS Code mark
 import ResumeModal from "./ResumeModal";
@@ -1035,6 +1036,13 @@ function SideRail({ pref, onChoose, open, onClose, onOpenResume, showCrt, onTogg
    switch's flushSync runs inside the view-transition capture, where every
    millisecond spent rendering delays the reveal. */
 const Trail = memo(HalftoneTrail);
+const Drop = memo(RaindropLens);
+
+/* Pointer hover effect. "raindrop" is the experimental water drop that
+   refracts the page (RaindropLens.jsx); set "halftone" to go back to the
+   dot trail. Clicks and theme switches keep their halftone ripple either
+   way. */
+const HOVER_EFFECT = "raindrop";
 const Page = memo(function Page({ onOpenCli, onOpenResume, showCrt }) {
   return (
     <main>
@@ -1099,7 +1107,8 @@ export default function Gui({ onOpenCli }) {
 
   return (
     <div className="ui-root">
-      <Trail />
+      <Trail hoverTrail={HOVER_EFFECT === "halftone"} />
+      {HOVER_EFFECT === "raindrop" && <Drop />}
       <Nav
         onOpenCli={onOpenCli}
         theme={theme}
