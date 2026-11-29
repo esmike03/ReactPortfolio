@@ -57,6 +57,7 @@ import { FaJava } from "react-icons/fa"; // Simple Icons dropped the Java mark
 import { VscVscode } from "react-icons/vsc"; // Simple Icons dropped the VS Code mark
 import ResumeModal from "./ResumeModal";
 import CrtPc from "./CrtPc";
+import ContactForm from "./ContactForm";
 import { lookupVisits } from "./visits";
 import useMagnet from "./useMagnet";
 import {
@@ -730,13 +731,15 @@ function Gallery() {
 function Contact({ onOpenCli, onOpenResume }) {
   return (
     <section id="contact" className="ui-section ui-contact-section">
+      <div className="ui-contact-grid">
       <div className="ui-cta" data-reveal>
         <span className="ui-label">Contact</span>
         <h2 className="ui-cta-title">
           Have something in mind? Let&apos;s build it.
         </h2>
         <p className="ui-note">
-          Tell me the idea in a sentence or two. I&apos;ll take it from there.
+          Tell me the idea in a sentence or two, using the form or the
+          details below. I&apos;ll take it from there.
         </p>
         <a href={`mailto:${CONTACT.email}`} className="ui-mail">
           {CONTACT.email}
@@ -766,6 +769,13 @@ function Contact({ onOpenCli, onOpenResume }) {
             {CONTACT.location}
           </p>
         </div>
+      </div>
+
+      {/* Own wrapper for data-reveal: the form swaps to a "sent" panel, and
+          useReveal's `is-in` class must survive that. */}
+      <div className="ui-contact-form" data-reveal style={{ "--d": "80ms" }}>
+        <ContactForm />
+      </div>
       </div>
 
       <div className="ui-endbar" data-reveal style={{ "--d": "120ms" }}>
