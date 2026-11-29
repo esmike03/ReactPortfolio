@@ -21,6 +21,8 @@ const BUILD_MS = 2100; // wireframe build + first power-on, as timed in Gui.css
 const FIRST_TYPE_DELAY = 2000; // first scan starts as the screen warms up
 const LABEL_W = 9; // label column, in characters
 
+const MAX_TILT = 12; // extra turn (degrees) with the pointer at the PC's edge
+
 const PHOSPHORS = ["white", "amber", "green"];
 const BRIGHTNESS = [0.72, 1, 1.28];
 
@@ -186,14 +188,20 @@ async function readBattery() {
 /* The outline that draws itself before the PC fills in (and un-draws
    when it's hidden). Traced from the real layout: units are % of the PC's
    width, the same cqw the CSS uses, so it lines up at any size. --i sets
-   each stroke's turn in the build. */
+   each stroke's turn in the build. It sits in the same 3D pose as the PC
+   and follows the pointer with it, so it outlines boxes, not a flat
+   front: the front face, the back of the shell, tube and case, and the
+   edges running back between them. */
 const H = 104.67; // PC height in those units
+
+// How far back each part reaches, in the same units. Keep these in step
+// with the depth slices in Gui.css (count × --step, plus --z0).
+const DEPTH = { shell: 14, tube: 52.4, case: 49.4 };
 const WIRE = [
   // Shells
   { i: 0, el: <rect x="5" y="3.8" width="90" height="81.27" rx="4.4" /> },
   { i: 1, el: <rect x="0" y="87.67" width="100" height="17" rx="2.2" /> },
-  { i: 2, el: <polygon points="19.9,0 80.1,0 85,4.4 15,4.4" /> },
-  { i: 3, el: <polygon points="34.9,85.07 65.1,85.07 68,87.67 32,87.67" /> },
+  { i: 3, el: <rect x="32" y="85.07" width="36" height="2.6" rx="0.6" /> },
   // Bezel and tube
   { i: 4, el: <rect x="9.4" y="8.2" width="81.2" height="66.88" rx="4" /> },
   { i: 5, el: <rect x="11.8" y="10.6" width="76.41" height="62.08" rx="5.35" ry="5.6" /> },
@@ -229,22 +237,86 @@ const GUIDES = [
   "M50 -6V112",
 ];
 
+// Back outlines: the shell's back plate, the end of the tapered tube
+// (its slices shrink toward 50% 15% of the tube's box), and the case.
+const BACKS = [
+  { z: DEPTH.shell, i: 2, el: <rect x="5" y="3.8" width="90" height="81.27" rx="4.4" /> },
+  { z: DEPTH.tube, i: 4, el: <rect x="8.01" y="7.05" width="83.97" height="64" rx="7.7" /> },
+  { z: DEPTH.case, i: 3, el: <rect x="0" y="87.67" width="100" height="17" rx="2.2" /> },
+];
+// Edges running straight back from the front: [x, y, depth].
+const EDGES = [
+  [9.4, 3.8, DEPTH.shell],
+  [90.6, 3.8, DEPTH.shell],
+  [95, 8.2, DEPTH.shell],
+  [95, 80.7, DEPTH.shell],
+  [5, 8.2, DEPTH.shell],
+  [2.2, 87.67, DEPTH.case],
+  [97.8, 87.67, DEPTH.case],
+  [100, 89.9, DEPTH.case],
+  [100, 102.5, DEPTH.case],
+  [0, 89.9, DEPTH.case],
+];
+
+const outline = (el, key, i) => (
+  <g key={key} style={{ "--i": i }}>
+    {cloneElement(el, { pathLength: 1 })}
+  </g>
+);
+
 function Wireframe() {
-  return (
-    <svg className="ui-crt-wire" viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true">
-      <g className="ui-crt-guides">
-        {GUIDES.map((d, n) => (
-          <path key={d} d={d} style={{ "--i": n }} />
-        ))}
-      </g>
-      <g className="ui-crt-strokes">
-        {WIRE.map((w, n) => (
-          <g key={n} style={{ "--i": w.i }}>
-            {cloneElement(w.el, { pathLength: 1 })}
-          </g>
-        ))}
-      </g>
+  const svg = (className, children, z = 0, key) => (
+    <svg
+      key={key}
+      className={`ui-crt-wire-svg ${className}`}
+      viewBox={`0 0 100 ${H}`}
+      preserveAspectRatio="none"
+      style={z ? { transform: `translateZ(-${z}cqw)` } : undefined}
+    >
+      {children}
     </svg>
+  );
+  return (
+    <div className="ui-crt-wire" aria-hidden="true">
+      <div className="ui-crt-wire-rig">
+        {BACKS.map((b, n) => svg("is-back", <g className="ui-crt-strokes">{outline(b.el, n, b.i)}</g>, b.z, n))}
+        {EDGES.map(([x, y, d], n) => (
+          <i
+            key={n}
+            className="ui-crt-edge"
+            style={{ left: `${x}%`, top: `${(y / H) * 100}%`, "--d": `${d}cqw`, "--i": n }}
+          />
+        ))}
+        {svg(
+          "is-front",
+          <>
+            <g className="ui-crt-guides">
+              {GUIDES.map((d, n) => (
+                <path key={d} d={d} style={{ "--i": n }} />
+              ))}
+            </g>
+            <g className="ui-crt-strokes">{WIRE.map((w, n) => outline(w.el, n, w.i))}</g>
+          </>,
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── 3D depth ────────────────────────────────────────────────── */
+
+/* Depth for a part of the PC: copies of its outline stacked behind it in
+   3D, like slices of a loaf. Seen at an angle their edges join into solid
+   sides, and each slice's border colours the face that shows (light top,
+   darker sides), so rounded corners stay rounded all the way back. The
+   spacing and taper come from CSS (--step, --z0, --taper-x/-y). */
+function Depth({ n, className = "" }) {
+  return (
+    <span className={`ui-crt-depth ${className}`} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} style={{ "--i": i + 1 }} />
+      ))}
+    </span>
   );
 }
 
@@ -292,6 +364,49 @@ export default function CrtPc({ leaving = false }) {
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const totalRef = useRef(0);
+  const figRef = useRef(null);
+
+  // Turn with the pointer, the way the résumé sheet tilts: written
+  // straight to CSS variables (no render per mousemove), once a frame at
+  // most. Mouse and pen only, so a finger scrolling past doesn't wobble it.
+  useEffect(() => {
+    const el = figRef.current;
+    if (!el || reduced) return;
+    let frame = 0;
+    let px = 0;
+    let py = 0;
+    const apply = () => {
+      frame = 0;
+      el.style.setProperty("--rx", `${(-py * MAX_TILT).toFixed(2)}deg`);
+      el.style.setProperty("--ry", `${(px * MAX_TILT).toFixed(2)}deg`);
+      el.style.setProperty("--gx", `${((1 - px) * 50).toFixed(1)}%`);
+      el.style.setProperty("--gy", `${((1 - py) * 50).toFixed(1)}%`);
+    };
+    const onMove = (e) => {
+      if (e.pointerType === "touch") return;
+      const r = el.getBoundingClientRect();
+      // −1 … 1 across the PC, from its centre.
+      px = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      py = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      el.classList.add("is-tilting");
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    const onLeave = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      el.classList.remove("is-tilting");
+      el.style.setProperty("--rx", "0deg");
+      el.style.setProperty("--ry", "0deg");
+    };
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerleave", onLeave);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerleave", onLeave);
+    };
+  }, [reduced]);
+
   // Done building: from here on a power-on starts at once, not after the
   // wireframe (see .is-built in Gui.css).
   const [built, setBuilt] = useState(reduced);
@@ -434,6 +549,7 @@ export default function CrtPc({ leaving = false }) {
 
   return (
     <figure
+      ref={figRef}
       className={`ui-crt${built ? " is-built" : ""}${leaving ? " is-leaving" : ""}`}
       style={{ "--crt-bright": BRIGHTNESS[bright] }}
       data-phosphor={phosphor}
@@ -444,83 +560,94 @@ export default function CrtPc({ leaving = false }) {
     >
       {!reduced && <Wireframe />}
       <div className="ui-crt-body">
-        {/* The deep tube housing, seen from slightly above. */}
-        <div className="ui-crt-hood" aria-hidden="true" />
-        <div className="ui-crt-monitor">
-          <i className="ui-crt-screw is-tl" aria-hidden="true" />
-          <i className="ui-crt-screw is-tr" aria-hidden="true" />
-          <div className="ui-crt-bezel">
-            <div className={`ui-crt-screen ${power ? "is-on" : "is-off"}`}>
-              <div className="ui-crt-glass">{power && lines}</div>
-              <span className="ui-crt-scan" aria-hidden="true" />
-              <span className="ui-crt-glare" aria-hidden="true" />
+        {/* The rig holds the PC in real 3D; the body around it only clips
+            for the build animation (a clip would flatten the 3D). */}
+        <div className="ui-crt-rig">
+          <span className="ui-crt-floor" aria-hidden="true" />
+          {/* Holds the old flat housing's space; the 3D tube replaced it. */}
+          <div className="ui-crt-hood" aria-hidden="true" />
+          <div className="ui-crt-monitor">
+            <Depth n={10} className="is-shell" />
+            <Depth n={24} className="is-tube" />
+            <i className="ui-crt-screw is-tl" aria-hidden="true" />
+            <i className="ui-crt-screw is-tr" aria-hidden="true" />
+            <div className="ui-crt-bezel">
+              <div className={`ui-crt-screen ${power ? "is-on" : "is-off"}`}>
+                <div className="ui-crt-glass">{power && lines}</div>
+                <span className="ui-crt-scan" aria-hidden="true" />
+                <span className="ui-crt-glare" aria-hidden="true" />
+                <span className="ui-crt-sheen" aria-hidden="true" />
+              </div>
+            </div>
+            <div className="ui-crt-chin">
+              <span className="ui-crt-badge" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="ui-crt-brand">EMS·86</span>
+              <span className="ui-crt-speaker" aria-hidden="true" />
+              <span className="ui-crt-knobs">
+                <button
+                  type="button"
+                  className="ui-crt-knob"
+                  style={{ "--turn": `${(PHOSPHORS.indexOf(phosphor) - 1) * 70}deg` }}
+                  onClick={cyclePhosphor}
+                  aria-label={`Screen colour: ${phosphor}. Change colour`}
+                  title="Colour"
+                />
+                <button
+                  type="button"
+                  className="ui-crt-knob"
+                  style={{ "--turn": `${(bright - 1) * 70}deg` }}
+                  onClick={cycleBright}
+                  aria-label="Change screen brightness"
+                  title="Brightness"
+                />
+              </span>
+              <button
+                type="button"
+                className={`ui-crt-power${power ? " is-on" : ""}`}
+                onClick={togglePower}
+                aria-pressed={power}
+                aria-label={power ? "Turn the screen off" : "Turn the screen on and rescan"}
+                title={power ? "Power off" : "Power on"}
+              >
+                <span className="ui-crt-led" />
+              </button>
             </div>
           </div>
-          <div className="ui-crt-chin">
-            <span className="ui-crt-badge" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            <span className="ui-crt-brand">EMS·86</span>
-            <span className="ui-crt-speaker" aria-hidden="true" />
-            <span className="ui-crt-knobs">
-              <button
-                type="button"
-                className="ui-crt-knob"
-                style={{ "--turn": `${(PHOSPHORS.indexOf(phosphor) - 1) * 70}deg` }}
-                onClick={cyclePhosphor}
-                aria-label={`Screen colour: ${phosphor}. Change colour`}
-                title="Colour"
-              />
-              <button
-                type="button"
-                className="ui-crt-knob"
-                style={{ "--turn": `${(bright - 1) * 70}deg` }}
-                onClick={cycleBright}
-                aria-label="Change screen brightness"
-                title="Brightness"
-              />
-            </span>
-            <button
-              type="button"
-              className={`ui-crt-power${power ? " is-on" : ""}`}
-              onClick={togglePower}
-              aria-pressed={power}
-              aria-label={power ? "Turn the screen off" : "Turn the screen on and rescan"}
-              title={power ? "Power off" : "Power on"}
-            >
-              <span className="ui-crt-led" />
-            </button>
+          <div className="ui-crt-neck" aria-hidden="true">
+            <Depth n={8} />
           </div>
-        </div>
-        <div className="ui-crt-neck" aria-hidden="true" />
-        <div className="ui-crt-case">
-          <span className="ui-crt-bays" aria-hidden="true">
-            <span className="ui-crt-bay is-525">
-              <span className="ui-crt-slot" />
-              <span className="ui-crt-latch" />
-            </span>
-            <span className="ui-crt-bay is-35">
-              <span className="ui-crt-slot" />
-              <span className={`ui-crt-hdd${ip === PENDING && power ? " is-busy" : ""}`} />
-              <span className="ui-crt-eject" />
-            </span>
-          </span>
-          <span className="ui-crt-grille" aria-hidden="true" />
-          <span className="ui-crt-panel">
-            <span className="ui-crt-seg" title="Your local time">
-              <span className="ui-crt-seg-ghost" aria-hidden="true">
-                88:88
+          <div className="ui-crt-case">
+            <Depth n={26} className="is-case" />
+            <span className="ui-crt-bays" aria-hidden="true">
+              <span className="ui-crt-bay is-525">
+                <span className="ui-crt-slot" />
+                <span className="ui-crt-latch" />
               </span>
-              <span className="ui-crt-seg-num">{digits}</span>
+              <span className="ui-crt-bay is-35">
+                <span className="ui-crt-slot" />
+                <span className={`ui-crt-hdd${ip === PENDING && power ? " is-busy" : ""}`} />
+                <span className="ui-crt-eject" />
+              </span>
             </span>
-            <span className="ui-crt-turbo" aria-hidden="true">
-              <i />
-              TURBO
+            <span className="ui-crt-grille" aria-hidden="true" />
+            <span className="ui-crt-panel">
+              <span className="ui-crt-seg" title="Your local time">
+                <span className="ui-crt-seg-ghost" aria-hidden="true">
+                  88:88
+                </span>
+                <span className="ui-crt-seg-num">{digits}</span>
+              </span>
+              <span className="ui-crt-turbo" aria-hidden="true">
+                <i />
+                TURBO
+              </span>
             </span>
-          </span>
+          </div>
         </div>
       </div>
     </figure>

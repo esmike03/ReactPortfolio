@@ -524,7 +524,13 @@ function Work() {
             const Card = p.href ? "a" : "article";
             const link = p.href ? { href: p.href, target: "_blank", rel: "noopener noreferrer" } : {};
             return (
-            <Card key={p.id} {...link} className="ui-card" {...magnet}>
+            <Card
+              key={p.id}
+              {...link}
+              className="ui-card"
+              onMouseMove={magnet.onMouseMove}
+              onMouseLeave={magnet.onMouseLeave}
+            >
               {p.href && (
                 <span className="ui-card-go">
                   <FiArrowUpRight aria-hidden="true" />

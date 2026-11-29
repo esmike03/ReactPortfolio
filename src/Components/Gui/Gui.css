@@ -932,20 +932,64 @@ html[data-theme="dark"] .ui-crt {
    over the lines, the lines fade, and the screen powers on. Hiding runs
    it backwards: the PC wipes away, leaving the outline, which un-draws.
    Timings line up with BUILD_MS / CRT_EXIT_MS in the JSX. */
+/* The wireframe is its own 3D stage, a twin of the PC's (same size,
+   perspective and pose, see .ui-crt-rig), so its lines sit exactly on the
+   PC's faces at any angle. */
 .ui-crt-wire {
   position: absolute;
   inset: 0;
   z-index: 2;
+  pointer-events: none;
+  color: var(--ui-ink);
+  perspective: 1600px;
+  perspective-origin: 50% 40%;
+  animation: ui-crt-wire-out 0.4s ease 1.35s forwards;
+}
+.ui-crt-wire-rig {
+  position: absolute;
+  inset: 0;
+}
+.ui-crt-wire-svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
-  pointer-events: none;
-  color: var(--ui-ink);
-  animation: ui-crt-wire-out 0.4s ease 1.35s forwards;
+}
+/* Back outlines and depth edges are fainter than the front face. */
+.ui-crt-wire-svg.is-back {
+  opacity: 0.55;
+}
+.ui-crt-edge {
+  position: absolute;
+  width: var(--d);
+  height: 0;
+  border-top: 0.3cqw solid currentColor;
+  opacity: 0.45;
+  transform-origin: 0 0;
+  /* Turned to run straight back (−z), then drawn out from the front. */
+  transform: rotateY(90deg) scaleX(0);
+  animation: ui-crt-edge-draw 0.55s var(--ui-ease) forwards;
+  animation-delay: calc(0.3s + var(--i) * 0.035s);
+}
+@keyframes ui-crt-edge-draw {
+  to {
+    transform: rotateY(90deg) scaleX(1);
+  }
+}
+.ui-crt.is-leaving .ui-crt-edge {
+  transform: rotateY(90deg) scaleX(1);
+  animation: ui-crt-edge-undraw 0.35s ease-in forwards;
+  animation-delay: calc(0.2s + var(--i) * 0.02s);
+}
+@keyframes ui-crt-edge-undraw {
+  to {
+    transform: rotateY(90deg) scaleX(0);
+  }
 }
 /* Widths and dashes are in drawing units (1 = 1% of the PC's width), so
    lines scale with the PC. No non-scaling-stroke: it breaks pathLength. */
-.ui-crt-wire * {
+.ui-crt-wire-svg * {
   fill: none;
   stroke: currentColor;
   stroke-width: 0.3;
@@ -994,17 +1038,155 @@ html[data-theme="dark"] .ui-crt {
 }
 
 /* The solid PC: clipped from the top down so it "renders" over the
-   outline. The clip ends well outside the box so shadows are never cut. */
+   outline. The clip ends well outside the box so shadows and the 3D
+   sides are never cut. */
 .ui-crt-body {
+  perspective: 1600px;
+  perspective-origin: 50% 40%;
   animation: ui-crt-fill 0.55s var(--ui-ease) 0.95s both;
+}
+
+/* The PC in real 3D, in a three-quarter view: turned toward the page and
+   seen a little from above. The wireframe shares the pose, so the build
+   happens at the same angle. The pointer turns both further (--rx/--ry,
+   set from CrtPc.jsx): quick while tracking, a slow settle back on leave. */
+.ui-crt {
+  --rx: 0deg;
+  --ry: 0deg;
+  --rest-x: -11deg;
+  --rest-y: -25deg;
+}
+.ui-crt-rig {
+  position: relative;
+}
+.ui-crt-rig,
+.ui-crt-wire-rig {
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--rest-x) + var(--rx))) rotateY(calc(var(--rest-y) + var(--ry)));
+  transition: transform 0.9s var(--ui-ease);
+}
+.ui-crt.is-tilting .ui-crt-rig,
+.ui-crt.is-tilting .ui-crt-wire-rig {
+  transition: transform 0.2s ease-out;
+}
+.ui-crt-monitor,
+.ui-crt-chin,
+.ui-crt-neck,
+.ui-crt-case {
+  transform-style: preserve-3d;
+}
+
+/* Depth slices (see Depth in CrtPc.jsx). Slice i sits --z0 + i × --step
+   behind its part, scaled down by i × --taper-x / --taper-y. Only a border's worth of
+   each slice ever shows, so the border colours are the faces: light on
+   top, mid on the sides, dark underneath. */
+.ui-crt-depth {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  --step: 1.2cqw;
+  --z0: 0cqw;
+  --taper-x: 0;
+  --taper-y: 0;
+}
+.ui-crt-depth > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 0.8cqw solid var(--crt-shell-2);
+  border-top-color: var(--crt-shell);
+  border-bottom-color: var(--crt-shell-3);
+  background: var(--crt-shell-3);
+  transform: translateZ(calc(-1 * (var(--z0) + var(--i) * var(--step))))
+    scale(calc(1 - var(--i) * var(--taper-x)), calc(1 - var(--i) * var(--taper-y)));
+}
+/* Depths below are mirrored in DEPTH in CrtPc.jsx (for the wireframe). */
+/* The monitor's shell: 14cqw deep. Its last slice is the back plate. */
+.ui-crt-depth.is-shell {
+  --step: 1.4cqw;
+}
+/* The picture tube's housing: a big, bulky box behind the shell, as wide
+   as the monitor (so its sides carry straight on from the shell's) and
+   deeper than it is tall, 52cqw in all. It narrows a little toward the
+   back, mostly in height and from the bottom, so its top and sides stay
+   in view. */
+.ui-crt-depth.is-tube {
+  --z0: 14cqw;
+  --step: 1.6cqw;
+  --taper-x: 0.002;
+  --taper-y: 0.006;
+  inset: 2% 1% 6%;
+  border-radius: 9cqw 9cqw 6cqw 6cqw;
+}
+.ui-crt-depth.is-tube > i {
+  transform-origin: 50% 15%;
+  border-color: var(--crt-shell-3);
+  border-top-color: var(--crt-shell-2);
+  background: var(--crt-recess);
+}
+/* Vents on top of the tube housing. */
+.ui-crt-depth.is-tube > i:nth-child(3n + 6):nth-child(-n + 21) {
+  border-top-color: var(--crt-slit);
+}
+/* The case runs as deep as the tube, so the monitor sits on it. */
+.ui-crt-depth.is-case {
+  --step: 1.9cqw;
+}
+
+/* The stand: set back under the monitor, not flush with its front. */
+.ui-crt-neck {
+  position: relative;
+  transform: translateZ(-3cqw);
+}
+.ui-crt-neck .ui-crt-depth {
+  --step: 1.5cqw;
+}
+
+/* Soft contact shadow on the desk under the case. */
+.ui-crt-floor {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: 0;
+  height: 72cqw;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  transform: translateZ(10cqw) rotateX(90deg);
+  background: radial-gradient(closest-side, rgba(var(--ui-shadow-rgb), 0.32), transparent);
+}
+html[data-theme="dark"] .ui-crt-floor {
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
+}
+/* The old flat housing keeps its space in the layout (the wireframe is
+   traced from it), but the 3D tube behind the shell has replaced it. */
+.ui-crt-hood {
+  visibility: hidden;
+}
+
+/* Controls stand proud of the panel, so they shift against it as it turns. */
+.ui-crt-knob,
+.ui-crt-power,
+.ui-crt-screw {
+  translate: 0 0 0.9cqw;
+}
+.ui-crt-knob:active {
+  translate: 0 0.25cqw 0.9cqw;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-crt-rig {
+    transition: none;
+  }
 }
 @keyframes ui-crt-fill {
   from {
-    clip-path: inset(-20% -20% 120% -20%);
+    clip-path: inset(-45% -45% 145% -45%);
     opacity: 0.3;
   }
   to {
-    clip-path: inset(-20% -20% -20% -20%);
+    clip-path: inset(-45% -45% -45% -45%);
     opacity: 1;
   }
 }
@@ -1027,11 +1209,11 @@ html[data-theme="dark"] .ui-crt {
 }
 @keyframes ui-crt-unfill {
   from {
-    clip-path: inset(-20% -20% -20% -20%);
+    clip-path: inset(-45% -45% -45% -45%);
     opacity: 1;
   }
   to {
-    clip-path: inset(-20% -20% 120% -20%);
+    clip-path: inset(-45% -45% 145% -45%);
     opacity: 0.3;
   }
 }
@@ -1099,14 +1281,12 @@ html[data-theme="dark"] .ui-crt {
   box-shadow:
     inset 0 0.5cqw 0 rgba(255, 255, 255, 0.45),
     inset 0.5cqw 0 0 rgba(255, 255, 255, 0.18),
-    inset 0 -0.9cqw 1.6cqw rgba(0, 0, 0, 0.14),
-    0 2cqw 4cqw rgba(var(--ui-shadow-rgb), 0.18);
+    inset 0 -0.9cqw 1.6cqw rgba(0, 0, 0, 0.14);
 }
 html[data-theme="dark"] .ui-crt-monitor {
   box-shadow:
     inset 0 0.5cqw 0 rgba(255, 255, 255, 0.06),
-    inset 0 -0.9cqw 1.6cqw rgba(0, 0, 0, 0.35),
-    0 2cqw 5cqw rgba(0, 0, 0, 0.5);
+    inset 0 -0.9cqw 1.6cqw rgba(0, 0, 0, 0.35);
 }
 .ui-crt-screw {
   position: absolute;
@@ -1320,6 +1500,24 @@ html[data-theme="dark"] .ui-crt-bezel {
     radial-gradient(ellipse 55% 32% at 28% 10%, rgba(255, 255, 255, 0.11), transparent 70%),
     radial-gradient(ellipse at 50% 50%, transparent 56%, rgba(0, 0, 0, 0.55) 100%);
 }
+/* Reflection on the glass that slides opposite the pointer as the PC
+   tilts, like light catching the curved tube. */
+.ui-crt-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse 60% 45% at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 255, 255, 0.16),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.5s var(--ui-ease);
+}
+.ui-crt.is-tilting .ui-crt-sheen {
+  opacity: 1;
+}
 
 /* Chin: striped badge, model name, speaker slots, knobs, power. */
 .ui-crt-chin {
@@ -1449,8 +1647,8 @@ html[data-theme="dark"] .ui-crt-bezel {
   width: 36%;
   height: 2.6cqw;
   margin: 0 auto;
+  border-radius: 0.6cqw;
   background: linear-gradient(var(--crt-shell-3), var(--crt-shell-2));
-  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
 }
 .ui-crt-case {
   position: relative;
@@ -1465,14 +1663,12 @@ html[data-theme="dark"] .ui-crt-bezel {
     linear-gradient(180deg, var(--crt-shell) 0%, var(--crt-shell-2) 100%);
   box-shadow:
     inset 0 0.4cqw 0 rgba(255, 255, 255, 0.4),
-    inset 0 -0.6cqw 1cqw rgba(0, 0, 0, 0.12),
-    0 2.4cqw 4cqw -1cqw rgba(var(--ui-shadow-rgb), 0.3);
+    inset 0 -0.6cqw 1cqw rgba(0, 0, 0, 0.12);
 }
 html[data-theme="dark"] .ui-crt-case {
   box-shadow:
     inset 0 0.4cqw 0 rgba(255, 255, 255, 0.05),
-    inset 0 -0.6cqw 1cqw rgba(0, 0, 0, 0.3),
-    0 2.4cqw 5cqw -1cqw rgba(0, 0, 0, 0.6);
+    inset 0 -0.6cqw 1cqw rgba(0, 0, 0, 0.3);
 }
 .ui-crt-bays {
   display: flex;
@@ -3030,7 +3226,9 @@ html[data-theme="dark"] .ui-form-status.is-error {
   pointer-events: none;
   background: var(--ui-aurora);
   filter: blur(22px);
-  opacity: var(--ui-aurora-alpha);
+  /* Kept well under the hero's strength: it's a backdrop for the chips,
+     not a feature of its own. */
+  opacity: calc(var(--ui-aurora-alpha) * 0.55);
   animation: ui-side-aurora 14s ease-in-out infinite alternate;
 }
 /* A clearly visible drift: the band wanders, stretches and turns behind
@@ -3052,9 +3250,9 @@ html[data-theme="dark"] .ui-form-status.is-error {
     filter: blur(22px) hue-rotate(-25deg);
   }
 }
-/* On the dark page the colours need more push to read. */
+/* On the dark page the colours need a little more push to read. */
 html[data-theme="dark"] .ui-side-stack ul::before {
-  opacity: 0.9;
+  opacity: 0.5;
 }
 .ui-side-stack li {
   display: inline-flex;
