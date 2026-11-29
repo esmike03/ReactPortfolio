@@ -44,6 +44,87 @@ export const TIMELINE = [
 // `image` is a stand-in gradient for now — swap in a real screenshot per
 // project as they're captured (1000×563 webp keeps the rail light).
 export const PROJECTS = [
+  // ── Newton Scanning Systems Inc. (Jr. Programmer, 2026) ──
+  {
+    id: "multibrand-wms",
+    title: "Inventory & WMS — Multi-Brand Retail",
+    name: "Inventory & WMS",
+    desc: "Inventory and warehouse management system for a multi-brand company with 200+ active stores nationwide. Mobile-computer barcode scanners track receiving and dispatch; role-based permissions and an audit trail protect data integrity.",
+    plain:
+      "Tracks stock in and out of a 200+ store chain with handheld scanners, and records can't be quietly changed.",
+    kind: "Business system",
+    year: "2026",
+    image: "/images/ph-neon.webp",
+    stack: ["Barcode mobile computers", "Role-based access", "Audit trail"],
+  },
+  {
+    id: "retail-wms-ftp",
+    title: "WMS Modules — Purchase Order & Store Transfer",
+    name: "PO & Store Transfer",
+    desc: "New modules for a major Philippine retailer's barcode WMS: Purchase Order and Store Transfer, automating data exchange with their MMS over FTP. The rollout led to the client's ₱10M follow-up purchase of devices.",
+    plain:
+      "Added purchase orders and store transfers to a big retailer's scanner system, synced with their main system. They then bought ₱10M more devices.",
+    kind: "Business system",
+    year: "2026",
+    image: "/images/ph-violet.webp",
+    stack: ["Barcode mobile computers", "FTP automation", "MMS integration"],
+  },
+  {
+    id: "rfid-lorenzo-ruiz",
+    title: "RFID Student IN/OUT — Lorenzo Ruiz Academy",
+    name: "RFID Student IN/OUT",
+    desc: "RFID system that logs students in and out at Lorenzo Ruiz Academy in Manila.",
+    plain: "Students tap an RFID card on the way in and out, and the school keeps the log.",
+    kind: "RFID system",
+    year: "2026",
+    image: "/images/ph-crimson.webp",
+    stack: ["RFID"],
+  },
+  {
+    id: "newton-website",
+    title: "Newton Scanning Systems Inc. — Website Redesign",
+    name: "Newton Scanning Systems",
+    desc: "Modern redesign of the company website, with an admin page to manage the website chatbot and the clients who get in touch through it.",
+    plain: "The company's new website, with a chatbot and an admin page for the inquiries it brings in.",
+    kind: "Redesign",
+    year: "2026",
+    image: "/images/ph-spectrum.webp",
+    stack: ["Chatbot", "Admin panel"],
+  },
+  {
+    id: "dev-portal",
+    title: "Developer Portal",
+    name: "Developer Portal",
+    desc: "Internal portal for app management that also hosts Laravel projects, for quick proofs of concept and client trials.",
+    plain: "One place to manage the company's apps and put up demos for clients to try.",
+    kind: "Internal tool",
+    year: "2026",
+    image: "/images/ph-neon.webp",
+    stack: ["Laravel", "App management", "Hosting"],
+  },
+  {
+    id: "task-reporting",
+    title: "Task & Progress Reporting System",
+    name: "Task Reporting",
+    desc: "Internal system for reporting and tracking employee tasks and progress, with a chatbot and automated emails sent after each weekend.",
+    plain: "Shows who's working on what, and emails the summary automatically after each weekend.",
+    kind: "Internal tool",
+    year: "2026",
+    image: "/images/ph-violet.webp",
+    stack: ["Chatbot", "Email automation"],
+  },
+  {
+    id: "emergency-tracker",
+    title: "Emergency Tracker — Redesign & Turnstile Integration",
+    name: "Emergency Tracker",
+    desc: "Redesigned a client's emergency tracker system and its mobile app, integrated it with their turnstile system through SQL Server, and deployed the update to the client's Linux server via PuTTY.",
+    plain: "A client's emergency tracker and app, made modern and connected to their turnstiles.",
+    kind: "Redesign",
+    year: "2026",
+    image: "/images/ph-crimson.webp",
+    stack: ["SQL Server", "Linux", "Mobile app", "Turnstile integration"],
+  },
+  // ── Earlier work ──
   {
     id: "registrar-bisu",
     title: "BISU Registrar Appointment System",
@@ -161,15 +242,22 @@ export const SERVICES = [
 ];
 
 // Short, plain phrases for the scrolling strip in friendly mode.
+// Mirrors the hero's focus areas and the tech stack, in plain words.
 export const MARQUEE = [
-  "Websites",
-  "Online stores",
-  "Booking systems",
-  "Phone apps",
-  "Layout design",
-  "Photo editing",
-  "Company pages",
-  "Redesigns",
+  "Web apps",
+  "Mobile apps",
+  "Desktop apps",
+  "Business systems",
+  "WMS & inventory",
+  "RFID & barcode",
+  "AI chatbots",
+  "MCP & RAG",
+  "Claude · ChatGPT · Gemini",
+  "Interactive 3D",
+  "UI/UX design",
+  "Layout & graphics",
+  "Video editing",
+  "Automation",
 ];
 
 export const SKILLS_TEXT =

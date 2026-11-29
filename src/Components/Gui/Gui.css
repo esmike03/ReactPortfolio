@@ -1587,6 +1587,11 @@ html[data-theme="dark"] .ui-crt-slot {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ui-side-stack ul::before {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
   .ui-crt-screen.is-on .ui-crt-glass,
   .ui-crt-scan,
   .ui-crt-value.is-pending,
@@ -2795,12 +2800,51 @@ html[data-cursor-hidden="1"] .ui-root [role="radio"] * {
   justify-content: center;
 }
 .ui-side-stack ul {
+  position: relative;
+  isolation: isolate; /* keeps the aurora behind the chips */
   margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+/* Aurora: the hero headline's soft, blurred band of colour, drifting
+   slowly behind the chips. The chips are frosted glass, so it glows
+   through them as well as between them. */
+.ui-side-stack ul::before {
+  content: "";
+  position: absolute;
+  inset: 0 -6%;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ui-aurora);
+  filter: blur(22px);
+  opacity: var(--ui-aurora-alpha);
+  animation: ui-side-aurora 14s ease-in-out infinite alternate;
+}
+/* A clearly visible drift: the band wanders, stretches and turns behind
+   the chips while its colours slowly shift. */
+@keyframes ui-side-aurora {
+  0% {
+    transform: translate(-14%, -8%) scale(1) rotate(0deg);
+    filter: blur(22px) hue-rotate(0deg);
+  }
+  33% {
+    transform: translate(10%, 6%) scale(1.18, 0.9) rotate(10deg);
+  }
+  66% {
+    transform: translate(-6%, 12%) scale(0.9, 1.16) rotate(-8deg);
+    filter: blur(22px) hue-rotate(35deg);
+  }
+  100% {
+    transform: translate(14%, -6%) scale(1.06) rotate(4deg);
+    filter: blur(22px) hue-rotate(-25deg);
+  }
+}
+/* On the dark page the colours need more push to read. */
+html[data-theme="dark"] .ui-side-stack ul::before {
+  opacity: 0.9;
 }
 .ui-side-stack li {
   display: inline-flex;
@@ -2812,7 +2856,9 @@ html[data-cursor-hidden="1"] .ui-root [role="radio"] * {
   font-size: 12px;
   line-height: 1.4;
   color: var(--ui-ink-2);
-  background: var(--ui-bg); /* covers neighbours while scaled up */
+  background: rgba(var(--ui-glass-rgb), 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   transition:
     color 0.3s var(--ui-ease),
     border-color 0.3s var(--ui-ease),
@@ -2829,11 +2875,17 @@ html[data-cursor-hidden="1"] .ui-root [role="radio"] * {
 .ui-side-stack li:hover svg {
   color: var(--ui-ink);
 }
+/* Hovered chip: an aurora-gradient border (the gradient fills the border
+   box; a near-solid glass fill covers the rest, which also hides the
+   neighbours it grows over). */
 .ui-side-stack li:hover {
   position: relative;
   z-index: 1;
   color: var(--ui-ink);
-  border-color: rgba(var(--ui-ink-rgb), 0.25);
+  border-color: transparent;
+  background:
+    linear-gradient(rgba(var(--ui-glass-rgb), 0.94), rgba(var(--ui-glass-rgb), 0.94)) padding-box,
+    linear-gradient(120deg, #2f9e8f, #4f6fd8 35%, #8a5cd6 65%, #d0569a) border-box;
   transform: scale(1.14);
   box-shadow: 0 6px 16px rgba(var(--ui-shadow-rgb), 0.14);
 }
@@ -2920,9 +2972,11 @@ html[data-cursor-hidden="1"] .ui-root [role="radio"] * {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  /* Techy display face for the name only; it's wide, so a touch smaller. */
+  font-family: "Orbitron", var(--ui-sans);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
   color: var(--ui-ink);
 }
 /* Visit count chip beside the name. */

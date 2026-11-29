@@ -514,18 +514,18 @@ function Work() {
           }`}
         >
           <div className="ui-rail" ref={railRef}>
-          {PROJECTS.map((p) => (
-            <a
-              key={p.id}
-              href={p.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ui-card"
-              {...magnet}
-            >
-              <span className="ui-card-go">
-                <FiArrowUpRight aria-hidden="true" />
-              </span>
+          {PROJECTS.map((p) => {
+            // Client and internal work has no public link: same card, no
+            // arrow, not clickable.
+            const Card = p.href ? "a" : "article";
+            const link = p.href ? { href: p.href, target: "_blank", rel: "noopener noreferrer" } : {};
+            return (
+            <Card key={p.id} {...link} className="ui-card" {...magnet}>
+              {p.href && (
+                <span className="ui-card-go">
+                  <FiArrowUpRight aria-hidden="true" />
+                </span>
+              )}
 
               {/* Drop an `image` onto the project in data.js and it replaces
                   this placeholder automatically. */}
@@ -544,8 +544,9 @@ function Work() {
                 <h3 className="ui-card-title">{p.name}</h3>
                 <p className="ui-card-plain">{p.plain}</p>
               </div>
-            </a>
-          ))}
+            </Card>
+            );
+          })}
           </div>
         </div>
       </div>
@@ -927,7 +928,8 @@ function SideRail({ pref, onChoose, open, onClose, onOpenResume, showCrt, onTogg
         {/* Tech stack fills the free middle of the column. */}
         <div className="ui-side-stack">
           <p className="ui-side-label">Tech stack</p>
-          <ul>
+          {/* No dot trail over the chips (like Awards): it fades out near them. */}
+          <ul data-trail-off>
             {STACK.map((s) => (
               <li key={s.name}>
                 {s.Icon && <s.Icon aria-hidden="true" />}

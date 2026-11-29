@@ -153,14 +153,20 @@ function ProjectCard({ project: p }) {
     <div className="border-l-2 pl-3 py-1" style={{ borderColor: "#21262d" }}>
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span style={{ color: C.green, fontWeight: 600 }}>{p.title}</span>
-        <a
-          href={p.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[11px]"
-        >
-          ↗ {p.href.replace(/^https?:\/\//, "")}
-        </a>
+        {p.href ? (
+          <a
+            href={p.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[11px]"
+          >
+            ↗ {p.href.replace(/^https?:\/\//, "")}
+          </a>
+        ) : (
+          <span className="text-[11px]" style={{ color: C.dim }}>
+            (client work · no public link)
+          </span>
+        )}
       </div>
       <div style={{ color: C.fg }} className="mt-0.5">
         {p.desc}

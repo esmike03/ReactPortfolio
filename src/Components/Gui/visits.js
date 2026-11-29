@@ -26,7 +26,11 @@ let visitPromise = null;
 export function lookupVisits() {
   if (visitPromise) return visitPromise;
   const host = window.location.hostname;
-  const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$|\.(localhost|local|test)$/.test(host);
+  // Local dev, including the dev server opened from a phone on the same
+  // network (private 10.x, 172.16–31.x and 192.168.x addresses).
+  const isLocal =
+    /^(localhost|127\.0\.0\.1|\[::1\])$|\.(localhost|local|test)$/.test(host) ||
+    /^(10\.\d+|172\.(1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+$/.test(host);
   let counted = false;
   try {
     counted = sessionStorage.getItem(SESSION_FLAG) === "1";
