@@ -53,6 +53,7 @@ import "./Gui.css";
 import VisualCarousel from "./VisualCarousel";
 import GithubHalftone from "./GithubHalftone";
 import HalftoneTrail from "./HalftoneTrail";
+import { FaJava } from "react-icons/fa"; // Simple Icons dropped the Java mark
 import { VscVscode } from "react-icons/vsc"; // Simple Icons dropped the VS Code mark
 import ResumeModal from "./ResumeModal";
 import CrtPc from "./CrtPc";
@@ -335,6 +336,8 @@ const HERO_FOCUS = [
     title: "Web, mobile & desktop",
     detail: "Websites, phone apps and native desktop software",
     logos: [
+      { name: "Laravel", Logo: SiLaravel },
+      { name: "Java", Logo: FaJava },
       { name: "Rust", Logo: SiRust },
       { name: "C++", Logo: SiCplusplus },
       { name: "C#", Logo: CSharpMark },
