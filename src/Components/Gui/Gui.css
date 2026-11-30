@@ -2309,13 +2309,56 @@ html[data-theme="dark"] .ui-drop {
   background: radial-gradient(closest-side, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0));
   transform: rotate(-32deg);
 }
-/* Shed droplets: opacity and size are driven from the JSX. */
-.ui-drop.is-small {
+/* Shed and splash droplets, and the drop while it bursts: opacity and
+   size are driven from the JSX, frame by frame. */
+.ui-drop.is-small,
+.ui-drop.is-bursting {
   transition: none;
+}
+/* Click ripple: a ring of water spreading out. The bending is the
+   backdrop-filter; the light is two thin glints where the crests catch it
+   and a faint shade in the trough between. Size matches RIPPLE in the JSX;
+   the JSX scales it up from the click and fades it. */
+.ui-drop-ripple {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background: radial-gradient(
+    closest-side,
+    transparent 72%,
+    rgba(255, 255, 255, 0.1) 78%,
+    transparent 81%,
+    rgba(0, 0, 0, 0.05) 86%,
+    transparent 90%,
+    rgba(255, 255, 255, 0.3) 96%,
+    transparent 99.5%
+  );
+}
+html[data-theme="dark"] .ui-drop-ripple {
+  background: radial-gradient(
+    closest-side,
+    transparent 72%,
+    rgba(255, 255, 255, 0.06) 78%,
+    transparent 81%,
+    rgba(0, 0, 0, 0.12) 86%,
+    transparent 90%,
+    rgba(255, 255, 255, 0.16) 96%,
+    transparent 99.5%
+  );
+}
+.ui-drop-ripple.is-refract {
+  backdrop-filter: url(#ui-drop-ripple);
 }
 /* Out of the way during the theme reveal (it would freeze into the old
    theme's snapshot). */
-html[data-theme-switching] .ui-drop {
+html[data-theme-switching] .ui-drop,
+html[data-theme-switching] .ui-drop-ripple {
   visibility: hidden;
 }
 

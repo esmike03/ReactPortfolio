@@ -1040,8 +1040,8 @@ const Drop = memo(RaindropLens);
 
 /* Pointer hover effect. "raindrop" is the experimental water drop that
    refracts the page (RaindropLens.jsx); set "halftone" to go back to the
-   dot trail. Clicks and theme switches keep their halftone ripple either
-   way. */
+   dot trail. In raindrop mode a click bursts the drop and sends a water
+   ripple out; theme switches keep their halftone ripple either way. */
 const HOVER_EFFECT = "raindrop";
 const Page = memo(function Page({ onOpenCli, onOpenResume, showCrt }) {
   return (
@@ -1107,7 +1107,7 @@ export default function Gui({ onOpenCli }) {
 
   return (
     <div className="ui-root">
-      <Trail hoverTrail={HOVER_EFFECT === "halftone"} />
+      <Trail pointerFx={HOVER_EFFECT === "halftone"} />
       {HOVER_EFFECT === "raindrop" && <Drop />}
       <Nav
         onOpenCli={onOpenCli}

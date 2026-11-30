@@ -93,9 +93,9 @@ const TAU = Math.PI * 2;
 
 const rgb = (s) => (s.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
 
-// `hoverTrail={false}` keeps the click splash and theme ripple but drops the
-// dots that follow the pointer (another hover effect has taken over).
-export default function HalftoneTrail({ hoverTrail = true }) {
+// `pointerFx={false}` keeps the theme ripple but drops the dots that follow
+// the pointer and the click splash (another pointer effect has taken over).
+export default function HalftoneTrail({ pointerFx = true }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -405,7 +405,7 @@ export default function HalftoneTrail({ hoverTrail = true }) {
       e.target instanceof Element && e.target.closest("[data-trail-off]") !== null;
 
     const onMove = (e) => {
-      if (!hoverTrail || e.pointerType === "touch" || quiet(e)) return;
+      if (!pointerFx || e.pointerType === "touch" || quiet(e)) return;
       const last = trail[trail.length - 1];
       // Big jumps (a tab return, a warp) shouldn't be drawn as a stroke.
       if (last && Math.hypot(e.clientX - last.x, e.clientY - last.y) > 240) {
@@ -417,7 +417,7 @@ export default function HalftoneTrail({ hoverTrail = true }) {
     };
 
     const onDown = (e) => {
-      if (e.pointerType === "touch" || quiet(e)) return;
+      if (!pointerFx || e.pointerType === "touch" || quiet(e)) return;
       splash.push({ x: e.clientX, y: e.clientY, t: performance.now(), r: 0, f: 1 });
       if (splash.length > MAX_SPLASH) splash.shift();
       start();
@@ -467,7 +467,7 @@ export default function HalftoneTrail({ hoverTrail = true }) {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
     };
-  }, [hoverTrail]);
+  }, [pointerFx]);
 
   return (
     <canvas ref={canvasRef} className="ui-halftone-trail" aria-hidden="true" />
